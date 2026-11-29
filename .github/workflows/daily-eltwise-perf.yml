@@ -596,6 +596,34 @@ jobs:
           gh pr merge "$PR_URL" -R "$OUR_REPO" --squash --auto
           echo "✅ Auto-merge enabled; merge queue will land it once checks pass."
 
+      # 6b. Auto-close. A passing freshness check means every combo in COMBOS has
+      #     a result measured in the last 24h, i.e. whatever an open pipeline
+      #     issue reported has been recovered from. Close them all so the issue
+      #     list only ever shows live problems. Only freshness closes: a single
+      #     successful ingest doesn't prove the other combos are current.
+      - name: Close resolved pipeline issues
+        if: success() && steps.mode.outputs.mode == 'freshness'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', labels: 'ttnn-perf-pipeline', per_page: 100,
+            });
+            for (const issue of open.filter(i => !i.pull_request)) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number,
+                body: `Auto-closing: the freshness check passed (every combo has a result from the last 24h). ${runUrl}`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number,
+                state: 'closed', state_reason: 'completed',
+              });
+              core.info(`Closed #${issue.number}`);
+            }
+            if (!open.length) core.info('No open pipeline issues.');
+
       # 7. On any failure OR cancellation, file/dedupe an issue assigned to
       #    Aswinmcw. Cancellation is included because a hosted-runner SIGTERM
       #    (as on 2026-07-16) is a `cancelled()`, not a `failure()`, and used to
