@@ -150,6 +150,7 @@ jobs:
           now = dt.datetime.now(dt.timezone.utc)
           combos = json.load(open("data/workflow/index.json"))["combos"]
           stale = []
+          oldest_newest = None   # the least-recent "newest result" across combos
           for combo in os.environ["COMBOS"].split():
               newest = None
               for f in combos.get(combo, {}).get("files", []):
@@ -160,6 +161,8 @@ jobs:
                   if t.tzinfo is None:          # older local files carry no offset; they are IST
                       t = t.replace(tzinfo=IST)
                   newest = t if newest is None or t > newest else newest
+              if newest is not None and (oldest_newest is None or newest < oldest_newest):
+                  oldest_newest = newest
               age_h = (now - newest).total_seconds() / 3600 if newest else None
               when = newest.astimezone(IST).strftime("%Y-%m-%d %H:%M IST") if newest else "none"
               ok = age_h is not None and age_h <= 24
@@ -172,7 +175,12 @@ jobs:
                   env.write("FAIL_DETAIL=no result measured in the last 24h for: " + "; ".join(stale) + "\n")
               print("::error::No perf result in the last 24h for: " + ", ".join(x.split(" ")[0] for x in stale))
               raise SystemExit(1)
-          print("All combos have a result from the last 24h.")
+          # Every combo has a result at or after this instant. The close step
+          # only closes issues whose last failure report predates it.
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"all_combos_since={oldest_newest.astimezone(dt.timezone.utc).isoformat()}\n")
+          print("All combos have a result from the last 24h; all measured since "
+                f"{oldest_newest.astimezone(IST).strftime('%Y-%m-%d %H:%M IST')}.")
           PY
 
       # 0c. Collapse mode + gap-check into two booleans so every later step gates
@@ -595,6 +603,43 @@ jobs:
           # deletes the head branch itself on merge.
           gh pr merge "$PR_URL" -R "$OUR_REPO" --squash --auto
           echo "✅ Auto-merge enabled; merge queue will land it once checks pass."
+
+      # 6b. Auto-close. Close an open pipeline issue only when EVERY combo has a
+      #     result measured after that issue was last updated (opened, or a
+      #     "Recurred" comment from a later failure). Freshness alone isn't
+      #     enough: a result from the last 24h can predate a newer failure.
+      #     Any comment bumps updated_at, so a human note keeps it open until
+      #     a later full set of results lands -- the conservative direction.
+      - name: Close resolved pipeline issues
+        if: success() && steps.mode.outputs.mode == 'freshness'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ALL_COMBOS_SINCE: ${{ steps.freshness.outputs.all_combos_since }}
+        with:
+          script: |
+            const since = new Date(process.env.ALL_COMBOS_SINCE);
+            if (isNaN(since)) { core.warning('no all_combos_since; not closing anything'); return; }
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', labels: 'ttnn-perf-pipeline', per_page: 100,
+            });
+            for (const issue of open.filter(i => !i.pull_request)) {
+              const last = new Date(issue.updated_at);
+              if (last >= since) {
+                core.info(`Keeping #${issue.number}: last updated ${issue.updated_at}, not all combos measured since (${since.toISOString()})`);
+                continue;
+              }
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number,
+                body: `Auto-closing: every combo has a result measured since ${since.toISOString()}, after this issue's last failure report (${issue.updated_at}). ${runUrl}`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number,
+                state: 'closed', state_reason: 'completed',
+              });
+              core.info(`Closed #${issue.number}`);
+            }
 
       # 7. On any failure OR cancellation, file/dedupe an issue assigned to
       #    Aswinmcw. Cancellation is included because a hosted-runner SIGTERM
