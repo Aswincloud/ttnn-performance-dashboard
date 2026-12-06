@@ -23,7 +23,7 @@ this workflow (github.token only)
 | `recover` | you (`workflow_dispatch`, `run_id` optional) | Ingest an already-finished, successful run (blank `run_id` = newest successful run on the branch). |
 | `freshness` | cron `30 23 * * *` (05:00 IST) | Read-only: every combo in `COMBOS` must have a result measured in the last 24 h (per `data/workflow/index.json`). Ingests nothing. |
 
-Any failure (including `stale-data` from `freshness`) files or updates a labelled issue and posts to Slack. When `freshness` passes, every open `ttnn-perf-pipeline` issue is closed automatically with a comment linking the run.
+Any failure (including `stale-data` from `freshness`) files or updates a labelled issue and posts to Slack. When `freshness` passes, an open `ttnn-perf-pipeline` issue is closed automatically only if every combo has a result measured after the issue's last failure report.
 
 ### When something fails
 
