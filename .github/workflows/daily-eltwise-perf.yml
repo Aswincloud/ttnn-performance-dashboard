@@ -517,7 +517,7 @@ jobs:
         if: steps.plan.outputs.ingest == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ secrets.APP_ID }}
+          client-id: Iv23li2POXUppWzO63si # aswincloud-bot (App ID 1597322); client IDs are public
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - name: Commit results + open auto-merging PR
