@@ -463,12 +463,11 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
     // Filter by date range if specified
     if (dateRange.start || dateRange.end) {
       return allDateColumns.filter(col => {
-        // Get date in YYYY-MM-DD format for comparison
-        const year = col.rawDate.getFullYear();
-        const month = String(col.rawDate.getMonth() + 1).padStart(2, '0');
-        const day = String(col.rawDate.getDate()).padStart(2, '0');
-        const colDateString = `${year}-${month}-${day}`;
-        
+        // Compare the dataset's own calendar day (the YYYY-MM-DD the column is
+        // labelled with). Going through Date#getDate() used the VIEWER's time
+        // zone, so e.g. a US visitor filtering "Dec 23" lost the Dec 23 column.
+        const colDateString = col.date;
+
         const include = !(
           (dateRange.start && colDateString < dateRange.start) ||
           (dateRange.end && colDateString > dateRange.end)
@@ -628,14 +627,23 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
   };
 
   const SortableHeader = ({ children, sortKey, className = "" }) => (
-    <th 
-      className={`table-header cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 ${className}`}
+    <th
+      className={`table-header cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:-outline-offset-2 ${className}`}
       onClick={() => handleSort(sortKey)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSort(sortKey); } }}
+      tabIndex={0}
+      scope="col"
+      title="Sort by this column"
+      aria-sort={
+        performanceSort === 'none' && sortConfig.key === sortKey
+          ? (sortConfig.direction === 'desc' ? 'descending' : 'ascending')
+          : 'none'
+      }
     >
       <div className="flex items-center justify-center relative">
         <span>{children}</span>
-        {sortConfig.key === sortKey && (
-          <div className="absolute right-0">
+        {performanceSort === 'none' && sortConfig.key === sortKey && (
+          <div className="absolute right-0" aria-hidden="true">
             {sortConfig.direction === 'desc' ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
           </div>
         )}
@@ -922,6 +930,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
           <div className={`${showMobileFilters ? 'inline-flex' : 'hidden'} md:inline-flex border border-gray-300 dark:border-slate-600 rounded-lg overflow-hidden h-10 shrink-0 self-start`}>
             <button
               onClick={() => handleViewModeChange('table')}
+              aria-pressed={viewMode === 'table'}
               className={`px-4 py-2 text-sm font-medium transition-all duration-300 ease-in-out border-r border-gray-300 dark:border-slate-600 ${
                 viewMode === 'table'
                   ? 'bg-blue-600 text-white border-blue-600'
@@ -932,6 +941,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
             </button>
             <button
               onClick={() => handleViewModeChange('chart')}
+              aria-pressed={viewMode === 'chart'}
               className={`px-4 py-2 text-sm font-medium transition-all duration-300 ease-in-out ${
                 viewMode === 'chart'
                   ? 'bg-blue-600 text-white'
@@ -952,7 +962,8 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               <div className="relative flex items-center flex-1">
                 <Search className="absolute left-3 h-4 w-4 text-gray-400 pointer-events-none z-10" />
                 <input
-                  type="text"
+                  type="search"
+                  aria-label="Search operations"
                   placeholder="Search operations..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -978,7 +989,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                 value={dateRange.start}
                 onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
                 className="text-xs border-0 focus:ring-0 p-0 h-6 flex-1 min-w-0 bg-transparent text-gray-900 dark:text-gray-200 dark:[color-scheme:dark]"
-                placeholder="Start"
+                aria-label="Date range start"
               />
               <span className="text-gray-500 dark:text-gray-400">—</span>
               <input
@@ -986,13 +997,14 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                 value={dateRange.end}
                 onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
                 className="text-xs border-0 focus:ring-0 p-0 h-6 flex-1 min-w-0 bg-transparent text-gray-900 dark:text-gray-200 dark:[color-scheme:dark]"
-                placeholder="End"
+                aria-label="Date range end"
               />
               {(dateRange.start || dateRange.end) && (
                 <button
                   onClick={() => setDateRange({ start: '', end: '' })}
                   className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 shrink-0"
                   title="Clear date range"
+                  aria-label="Clear date range"
                 >
                   ✕
                 </button>
@@ -1003,11 +1015,12 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
           {/* Col 2 — Display */}
           <div className={`${showMobileFilters ? 'flex' : 'hidden'} md:flex flex-col gap-2`}>
             <div className="hidden md:block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Display</div>
-            <div className="flex border border-gray-300 rounded-lg overflow-hidden h-10">
+            <div className="flex border border-gray-300 dark:border-slate-600 rounded-lg overflow-hidden h-10">
               {['ns', 'μs', 'ms', 's'].map((unit) => (
                 <button
                   key={unit}
                   onClick={() => setSelectedUnit(unit)}
+                  aria-pressed={selectedUnit === unit}
                   className={`flex-1 px-3 py-2 text-sm font-medium transition-all duration-300 ease-in-out ${
                     selectedUnit === unit
                       ? 'bg-blue-600 text-white'
@@ -1059,6 +1072,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
             <div className="relative" ref={filterRef}>
               <button
                 onClick={() => setShowFilters(!showFilters)}
+                aria-expanded={showFilters}
                 className="flex items-center justify-between w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 text-sm font-medium text-gray-700 dark:text-gray-200 h-10"
               >
                 <span className="inline-flex items-center">
@@ -1074,7 +1088,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               </button>
 
               {showFilters && (
-                <div className="absolute top-full mt-2 right-0 z-50 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-lg shadow-lg p-4 min-w-96">
+                <div className="absolute top-full mt-2 right-0 z-50 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-lg shadow-lg p-4 w-96 max-w-[calc(100vw-3rem)]">
                   <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Select Operation Categories:</div>
 
                   <div className="space-y-4">
@@ -1120,7 +1134,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                   </div>
 
                   {selectedCategories.length > 0 && (
-                    <div className="mt-4 pt-3 border-t border-gray-200 flex items-center justify-between">
+                    <div className="mt-4 pt-3 border-t border-gray-200 dark:border-slate-700 flex items-center justify-between">
                       <span className="text-sm text-gray-600 dark:text-gray-300">{selectedCategories.length} categories selected</span>
                       <button
                         onClick={() => setSelectedCategories([])}
@@ -1137,6 +1151,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
             <div className="relative" ref={exportRef}>
               <button
                 onClick={() => setShowExportMenu(!showExportMenu)}
+                aria-expanded={showExportMenu}
                 className="flex items-center justify-between w-full px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 text-sm font-medium text-gray-700 dark:text-gray-200 h-10"
                 title="Export as CSV"
               >
@@ -1149,7 +1164,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
 
               {showExportMenu && (
                 <div className="absolute top-full mt-2 right-0 z-50 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 rounded-lg shadow-lg py-2 min-w-64">
-                  <div className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400 border-b border-slate-600">
+                  <div className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-slate-600">
                     Export Options
                   </div>
                   <button
@@ -1189,9 +1204,10 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
           {/* Col 4 — Sort */}
           <div className={`${showMobileFilters ? 'flex' : 'hidden'} md:flex flex-col gap-2`}>
             <div className="hidden md:block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Sort</div>
-            <div className="flex border border-gray-300 rounded-lg overflow-hidden h-10">
+            <div className="flex border border-gray-300 dark:border-slate-600 rounded-lg overflow-hidden h-10">
               <button
                 onClick={() => handlePerformanceSort('none')}
+                aria-pressed={performanceSort === 'none'}
                 className={`flex-1 px-3 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap ${
                   performanceSort === 'none'
                     ? 'bg-blue-600 text-white'
@@ -1202,7 +1218,8 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               </button>
               <button
                 onClick={() => handlePerformanceSort('most-improved')}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap border-l border-gray-300 ${
+                aria-pressed={performanceSort === 'most-improved'}
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap border-l border-gray-300 dark:border-slate-600 ${
                   performanceSort === 'most-improved'
                     ? 'bg-green-600 text-white'
                     : 'bg-white dark:bg-slate-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-600'
@@ -1212,7 +1229,8 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               </button>
               <button
                 onClick={() => handlePerformanceSort('most-degraded')}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap border-l border-gray-300 ${
+                aria-pressed={performanceSort === 'most-degraded'}
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap border-l border-gray-300 dark:border-slate-600 ${
                   performanceSort === 'most-degraded'
                     ? 'bg-red-600 text-white'
                     : 'bg-white dark:bg-slate-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-600'
@@ -1332,40 +1350,6 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
            </div>
            <div>
              All times shown in {selectedUnit === 'μs' ? 'microseconds' : selectedUnit === 'ns' ? 'nanoseconds' : selectedUnit === 'ms' ? 'milliseconds' : 'seconds'} • Click column headers to sort by values • Use Performance Sort for trend analysis • Filter by category
-           </div>
-         </div>
-         
-         <div className="flex flex-wrap items-center gap-y-2 text-xs text-gray-500 dark:text-gray-400">
-           <span className="mr-3">Performance colors (relative to previous day):</span>
-           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-             <div className="flex items-center">
-               <div className="w-4 h-3 bg-green-200 rounded mr-1"></div>
-               <span>{'>'}15% faster</span>
-             </div>
-             <div className="flex items-center">
-               <div className="w-4 h-3 bg-green-100 rounded mr-1"></div>
-               <span>8-15% faster</span>
-             </div>
-             <div className="flex items-center">
-               <div className="w-4 h-3 bg-green-50 rounded mr-1"></div>
-               <span>3-8% faster</span>
-             </div>
-             <div className="flex items-center">
-               <div className="w-4 h-3 bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded mr-1"></div>
-               <span>±3% (stable)</span>
-             </div>
-             <div className="flex items-center">
-               <div className="w-4 h-3 bg-red-50 rounded mr-1"></div>
-               <span>3-8% slower</span>
-             </div>
-             <div className="flex items-center">
-               <div className="w-4 h-3 bg-red-100 rounded mr-1"></div>
-               <span>8-15% slower</span>
-             </div>
-             <div className="flex items-center">
-               <div className="w-4 h-3 bg-red-200 rounded mr-1"></div>
-               <span>{'>'}15% slower</span>
-             </div>
            </div>
          </div>
          

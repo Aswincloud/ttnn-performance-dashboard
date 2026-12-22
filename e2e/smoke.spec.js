@@ -39,3 +39,59 @@ test('no uncaught exceptions from the app on load', async ({ page }) => {
   await expect(page.locator('#root > *').first()).toBeVisible({ timeout: 15_000 });
   expect(pageErrors, 'uncaught exceptions on load').toEqual([]);
 });
+
+test('ticking another combo keeps the page and the table filters in place', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox', { name: 'Search operations' });
+  await expect(search).toBeVisible({ timeout: 15_000 });
+  await search.fill('relu');
+
+  // Hold the next combo's index request so the "reloading" state is observable.
+  let release;
+  const gate = new Promise((r) => (release = r));
+  await page.route('**/data/workflow/index.json', async (route) => {
+    await gate;
+    await route.continue();
+  });
+
+  await page.getByRole('checkbox', { name: /P100a · bf16 · 32²/ }).check();
+  // No full-page skeleton: the search box (and what was typed) is still there.
+  await expect(search).toBeVisible();
+  await expect(search).toHaveValue('relu');
+  release();
+
+  // The second combo arrives as an extra sub-row per operation.
+  await expect(page.getByText('P100a · bf16 · 32²', { exact: true }).nth(1)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(search).toHaveValue('relu');
+});
+
+test('alerts dialog is a labelled modal and returns focus on Escape', async ({ page }) => {
+  await page.goto('/');
+  const opener = page.getByRole('button', { name: 'Subscribe to performance alerts' }).first();
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Performance Alerts' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test.describe('viewer far from the dataset time zone', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  test('date-range filter matches the day shown in the column header', async ({ page }) => {
+    await page.goto('/');
+    const latest = page.locator('thead th').last().locator('span[title]');
+    await expect(latest).toBeVisible({ timeout: 15_000 });
+    const day = await latest.getAttribute('title'); // YYYY-MM-DD
+
+    await page.getByLabel('Date range start').fill(day);
+    await page.getByLabel('Date range end').fill(day);
+    // Exactly that one day remains (Operation + Trend + 1 date column).
+    await expect(page.locator('thead th')).toHaveCount(3);
+    await expect(page.locator('thead th').last().locator('span[title]')).toHaveAttribute('title', day);
+  });
+});

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useDialogFocus } from '../utils/useDialogFocus';
 import { X, Bell, TrendingDown, TrendingUp, Loader2, CheckCircle2 } from 'lucide-react';
 
 // Self-service signup for per-operation performance alerts. Posts to the
@@ -6,6 +7,7 @@ import { X, Bell, TrendingDown, TrendingUp, Loader2, CheckCircle2 } from 'lucide
 // emails a confirmation link (double opt-in). Mirrors CatalogModal's shell:
 // overlay click-to-close + inner stopPropagation + Escape handler + glass-card.
 const SubscribeModal = ({ isOpen, onClose }) => {
+  const dialogRef = useDialogFocus(isOpen);
   const [email, setEmail] = useState('');
   const [improvePct, setImprovePct] = useState('');
   const [degradePct, setDegradePct] = useState('');
@@ -69,7 +71,12 @@ const SubscribeModal = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div
-        className="glass-card max-w-md w-full max-h-[90vh] overflow-y-auto"
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="subscribe-dialog-title"
+        className="glass-card max-w-md w-full max-h-[90vh] overflow-y-auto focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -82,7 +89,7 @@ const SubscribeModal = ({ isOpen, onClose }) => {
               </div>
             </div>
             <div className="ml-4">
-              <h2 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+              <h2 id="subscribe-dialog-title" className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                 Performance Alerts
               </h2>
               <p className="text-sm text-gray-600 dark:text-gray-400">Get emailed when ops cross your thresholds</p>
@@ -98,7 +105,7 @@ const SubscribeModal = ({ isOpen, onClose }) => {
         </div>
 
         {status === 'success' ? (
-          <div className="text-center py-6">
+          <div className="text-center py-6" role="status">
             <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-3" />
             <p className="text-gray-800 dark:text-gray-100 font-medium">{message}</p>
             <button onClick={onClose} className="btn-secondary mt-5 inline-flex">
@@ -114,6 +121,8 @@ const SubscribeModal = ({ isOpen, onClose }) => {
               <input
                 id="alert-email"
                 type="email"
+                autoComplete="email"
+                maxLength={254}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -131,8 +140,10 @@ const SubscribeModal = ({ isOpen, onClose }) => {
                 <input
                   id="improve-pct"
                   type="number"
-                  min="0"
-                  step="0.5"
+                  inputMode="decimal"
+                  min="0.01"
+                  max="1000"
+                  step="any"
                   value={improvePct}
                   onChange={(e) => setImprovePct(e.target.value)}
                   placeholder="e.g. 10"
@@ -147,8 +158,10 @@ const SubscribeModal = ({ isOpen, onClose }) => {
                 <input
                   id="degrade-pct"
                   type="number"
-                  min="0"
-                  step="0.5"
+                  inputMode="decimal"
+                  min="0.01"
+                  max="1000"
+                  step="any"
                   value={degradePct}
                   onChange={(e) => setDegradePct(e.target.value)}
                   placeholder="e.g. 10"
@@ -158,13 +171,15 @@ const SubscribeModal = ({ isOpen, onClose }) => {
             </div>
 
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Set either or both. You&apos;ll be alerted when any operation gets faster by your
-              improvement % or slower by your degradation %, compared to the previous day. A
-              confirmation email is sent first — you only get alerts after you confirm.
+              Set either or both. You&apos;ll be alerted when any operation, on any board, dtype
+              or shape, gets faster by your improvement % or slower by your degradation %
+              compared to the previous day. A confirmation email is sent first — nothing changes
+              until you click the link in it. To change your thresholds later, just submit this
+              form again.
             </p>
 
             {status === 'error' && (
-              <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              <p role="alert" className="text-sm text-red-700 dark:text-red-200 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                 {message}
               </p>
             )}
