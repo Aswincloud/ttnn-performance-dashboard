@@ -131,6 +131,34 @@ const RowSparkline = ({ values, width = 80, height = 22, maxPoints = 30 }) => {
   );
 };
 
+// Module-level on purpose: defined inside PerformanceTable it was a NEW component
+// type on every render, so React remounted every header cell each time — which
+// dropped keyboard focus from the header the user had just sorted by.
+const SortableHeader = ({ children, sortKey, className = "", sortConfig, performanceSort, onSort }) => (
+  <th
+    className={`table-header cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:-outline-offset-2 ${className}`}
+    onClick={() => onSort(sortKey)}
+    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSort(sortKey); } }}
+    tabIndex={0}
+    scope="col"
+    title="Sort by this column"
+    aria-sort={
+      performanceSort === 'none' && sortConfig.key === sortKey
+        ? (sortConfig.direction === 'desc' ? 'descending' : 'ascending')
+        : 'none'
+    }
+  >
+    <div className="flex items-center justify-center relative">
+      <span>{children}</span>
+      {performanceSort === 'none' && sortConfig.key === sortKey && (
+        <div className="absolute right-0" aria-hidden="true">
+          {sortConfig.direction === 'desc' ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+        </div>
+      )}
+    </div>
+  </th>
+);
+
 const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll, onLoadAllData, hasMoreDays, totalAvailable, currentlyLoaded }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortConfig, setSortConfig] = usePersistedState('sortConfig', { key: 'operation_name', direction: 'asc' });
@@ -625,31 +653,6 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
       trend: change > 5 ? 'worse' : change < -5 ? 'better' : 'stable'
     };
   };
-
-  const SortableHeader = ({ children, sortKey, className = "" }) => (
-    <th
-      className={`table-header cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:-outline-offset-2 ${className}`}
-      onClick={() => handleSort(sortKey)}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSort(sortKey); } }}
-      tabIndex={0}
-      scope="col"
-      title="Sort by this column"
-      aria-sort={
-        performanceSort === 'none' && sortConfig.key === sortKey
-          ? (sortConfig.direction === 'desc' ? 'descending' : 'ascending')
-          : 'none'
-      }
-    >
-      <div className="flex items-center justify-center relative">
-        <span>{children}</span>
-        {performanceSort === 'none' && sortConfig.key === sortKey && (
-          <div className="absolute right-0" aria-hidden="true">
-            {sortConfig.direction === 'desc' ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-          </div>
-        )}
-      </div>
-    </th>
-  );
 
   // Group data by category. Declared before any early return so the hook order
   // stays identical on every render (react-hooks/rules-of-hooks).
@@ -1285,12 +1288,12 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
           <table className="min-w-full relative" style={{ borderCollapse: 'separate', borderSpacing: 0 }}>
           <thead className="table-thead-sticky">
             <tr>
-              <SortableHeader sortKey="operation_name" className="table-sticky-left-0 bg-gray-50 dark:bg-slate-800 text-center border-r border-gray-200 dark:border-slate-700 px-4 z-50">
+              <SortableHeader sortConfig={sortConfig} performanceSort={performanceSort} onSort={handleSort} sortKey="operation_name" className="table-sticky-left-0 bg-gray-50 dark:bg-slate-800 text-center border-r border-gray-200 dark:border-slate-700 px-4 z-50">
                 Operation
               </SortableHeader>
               <th className="hidden md:table-cell table-header text-center table-sticky-left-180 bg-gray-50 dark:bg-slate-800 border-r border-gray-200 dark:border-slate-700 px-3 z-50 whitespace-nowrap">Trend</th>
               {displayedDateColumns.map((dateObj, index) => (
-                <SortableHeader key={dateObj.date} sortKey={dateObj.date} className="min-w-24 text-center">
+                <SortableHeader sortConfig={sortConfig} performanceSort={performanceSort} onSort={handleSort} key={dateObj.date} sortKey={dateObj.date} className="min-w-24 text-center">
                   <div className="flex flex-col items-center leading-tight">
                     <span title={dateObj.date}>{formatCompactDate(dateObj.date)}</span>
                     <span className="text-xs text-blue-600 dark:text-blue-400 font-mono">{dateObj.commitId}</span>

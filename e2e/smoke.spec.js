@@ -95,3 +95,17 @@ test.describe('viewer far from the dataset time zone', () => {
     await expect(page.locator('thead th').last().locator('span[title]')).toHaveAttribute('title', day);
   });
 });
+
+test('column headers sort from the keyboard and keep focus', async ({ page }) => {
+  await page.goto('/');
+  const header = page.getByRole('columnheader', { name: 'Operation' });
+  await expect(header).toBeVisible({ timeout: 15_000 });
+  await header.focus();
+  await page.keyboard.press('Enter');
+  const first = await header.getAttribute('aria-sort');
+  expect(['ascending', 'descending']).toContain(first);
+  await expect(header).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(header).not.toHaveAttribute('aria-sort', first);
+  await expect(header).toBeFocused();
+});
