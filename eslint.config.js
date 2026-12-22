@@ -66,6 +66,16 @@ export default [
     },
   },
 
+  // Worker unit tests run under `node --test` (Node has fetch/Request/Response).
+  {
+    files: ['test/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.node },
+    },
+  },
+
   // Build tooling at the repo root runs in Node.
   {
     files: ['*.config.js'],

@@ -5,7 +5,8 @@
 const RESEND_URL = 'https://api.resend.com/emails';
 
 // Low-level send. Returns { ok, status, body }.
-export async function sendEmail(env, { to, subject, html }) {
+// `headers` is optional extra SMTP headers (e.g. List-Unsubscribe).
+export async function sendEmail(env, { to, subject, html, headers }) {
   const from = env.FROM_EMAIL || 'TTNN Alerts <onboarding@resend.dev>';
   const res = await fetch(RESEND_URL, {
     method: 'POST',
@@ -13,7 +14,7 @@ export async function sendEmail(env, { to, subject, html }) {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ from, to: [to], subject, html }),
+    body: JSON.stringify({ from, to: [to], subject, html, ...(headers ? { headers } : {}) }),
   });
   const body = await res.text();
   return { ok: res.ok, status: res.status, body };
@@ -24,7 +25,8 @@ const esc = (s) =>
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
 const SHELL_STYLE = `
   body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
@@ -47,30 +49,43 @@ function page(inner) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${SHELL_STYLE}</style></head><body>${inner}</body></html>`;
 }
 
-// "Confirm your subscription" email (double opt-in).
-export function confirmationEmail({ siteUrl, confirmUrl, improve_pct, degrade_pct }) {
+// "Confirm your subscription" email (double opt-in). With `update: true` the
+// address is already subscribed and the link applies new thresholds instead.
+export function confirmationEmail({ siteUrl, confirmUrl, improve_pct, degrade_pct, update = false }) {
   const watching = [];
   if (improve_pct != null) watching.push(`improvements ≥ <strong>${esc(improve_pct)}%</strong>`);
   if (degrade_pct != null) watching.push(`degradations ≥ <strong>${esc(degrade_pct)}%</strong>`);
 
+  const heading = update
+    ? 'Confirm your new TTNN alert thresholds'
+    : 'Confirm your TTNN performance alerts';
+  const intro = update
+    ? `You (or someone using this address) asked to change the thresholds of your TTNN
+       eltwise performance alerts.`
+    : `You (or someone using this address) asked to be alerted about TTNN eltwise
+       performance changes.`;
+  const ignore = update
+    ? `If you didn't request this, just ignore this email — your current alert
+       settings stay as they are.`
+    : `If you didn't request this, just ignore this email — no alerts are sent
+       until you confirm.`;
+
   const html = page(`
     <div class="header">
-      <h2>Confirm your TTNN performance alerts</h2>
-      <p>You (or someone using this address) asked to be alerted about TTNN eltwise
-         performance changes.</p>
+      <h2>${heading}</h2>
+      <p>${intro}</p>
     </div>
-    <p>You'll be notified about: ${watching.join(' and ')}.</p>
+    <p>${update ? 'After you confirm, you' : 'You'}'ll be notified about: ${watching.join(' and ')}.</p>
     <p style="margin: 24px 0;">
-      <a href="${esc(confirmUrl)}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:6px;font-weight:bold;font-family:Arial,sans-serif;">Confirm subscription</a>
+      <a href="${esc(confirmUrl)}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:6px;font-weight:bold;font-family:Arial,sans-serif;">${update ? 'Apply new thresholds' : 'Confirm subscription'}</a>
     </p>
-    <p class="muted">If you didn't request this, just ignore this email — no alerts are sent
-       until you confirm. Or paste this link into your browser:<br>
+    <p class="muted">${ignore} Or paste this link into your browser:<br>
        <a href="${esc(confirmUrl)}">${esc(confirmUrl)}</a></p>
     <hr>
     <p class="muted">TTNN Performance Dashboard · <a href="${esc(siteUrl)}">${esc(siteUrl)}</a></p>
   `);
 
-  return { subject: 'Confirm your TTNN performance alerts', html };
+  return { subject: heading, html };
 }
 
 // Internal heads-up to the admin on a subscriber lifecycle event.
@@ -114,13 +129,17 @@ export function adminNotificationEmail({ siteUrl, event, subscriber, totalConfir
   return { subject: subjects[event] || subjects.pending, html };
 }
 
+// "2026-12-23T01:14:02.309076+05:30" → "2026-12-23" (the dataset's own
+// calendar day, as shown on the dashboard).
+const day = (iso) => (typeof iso === 'string' && iso ? iso.slice(0, 10) : 'unknown');
+
 function opBlock(op) {
   const improvement = op.change_type === 'improvement';
   const sign = op.change_percent > 0 ? '+' : '';
   const diffNs = op.latest_avg_ns - op.previous_avg_ns;
   return `
     <div class="operation ${improvement ? 'improvement' : ''}">
-      <h4>${esc(op.operation_name)}</h4>
+      <p style="margin:0;font-weight:bold;">${esc(op.operation_name)}</p>
       <p class="${improvement ? 'improvement' : 'regression'}">
         Change: ${sign}${op.change_percent.toFixed(2)}% ${improvement ? '(faster)' : '(slower)'}
       </p>
@@ -136,42 +155,69 @@ function opBlock(op) {
     </div>`;
 }
 
+// Keep alert emails a sane size (mail clients clip very large messages): list at
+// most this many operations in total, biggest changes first, and say how many
+// were left out.
+export const MAX_OPS_PER_EMAIL = 60;
+
 // Tailored alert email for one subscriber: only the ops that crossed THEIR
-// thresholds, split into degradations and improvements, with an unsubscribe link.
-export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, ops, meta }) {
-  const sorted = [...ops].sort((a, b) => Math.abs(b.change_percent) - Math.abs(a.change_percent));
-  const regressions = sorted.filter((o) => o.change_type === 'regression');
-  const improvements = sorted.filter((o) => o.change_type === 'improvement');
+// thresholds, grouped by combo (board · dtype · shape) and split into
+// degradations and improvements, with an unsubscribe link.
+//
+// groups: [{ label, meta: { measurement_date, previous_date, git_commit_id }, ops }]
+export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, groups }) {
+  const byMagnitude = (a, b) => Math.abs(b.change_percent) - Math.abs(a.change_percent);
+  const all = groups.flatMap((g) => g.ops);
+  const total = all.length;
+  const regressionCount = all.filter((o) => o.change_type === 'regression').length;
+  const improvementCount = total - regressionCount;
+
+  // Global cut-off: the smallest |change| that still makes the list.
+  const shown = new Set([...all].sort(byMagnitude).slice(0, MAX_OPS_PER_EMAIL));
+  const omitted = total - shown.size;
 
   const watchParts = [];
   if (subscriber.improve_pct != null) watchParts.push(`improvements ≥ ${subscriber.improve_pct}%`);
   if (subscriber.degrade_pct != null) watchParts.push(`degradations ≥ ${subscriber.degrade_pct}%`);
 
-  const commit = (meta.git_commit_id || 'unknown').slice(0, 8);
-
   let body = `
     <div class="header">
       <h2>TTNN Performance Alert</h2>
-      <p>${sorted.length} operation(s) crossed your thresholds (${esc(watchParts.join(', '))}).</p>
+      <p>${total} operation(s) crossed your thresholds (${esc(watchParts.join(', '))}).</p>
     </div>
     <div class="summary">
       <table>
         <tr><th>Metric</th><th>Count</th></tr>
-        <tr style="background-color:#f8d7da;"><td>Degradations (slower)</td><td><strong>${regressions.length}</strong></td></tr>
-        <tr style="background-color:#d4edda;"><td>Improvements (faster)</td><td><strong>${improvements.length}</strong></td></tr>
+        <tr style="background-color:#f8d7da;"><td>Degradations (slower)</td><td><strong>${regressionCount}</strong></td></tr>
+        <tr style="background-color:#d4edda;"><td>Improvements (faster)</td><td><strong>${improvementCount}</strong></td></tr>
       </table>
-      <p>
-        <strong>Latest:</strong> ${esc(meta.measurement_date || 'unknown')}<br>
-        <strong>Previous:</strong> ${esc(meta.previous_date || 'unknown')}<br>
-        <strong>Git Commit:</strong> <code>${esc(commit)}</code>
-      </p>
     </div>`;
 
-  if (regressions.length) {
-    body += `<h3 style="color:#dc3545;">⬇️ Degradations (slower)</h3>${regressions.map(opBlock).join('')}`;
+  for (const g of groups) {
+    const ops = g.ops.filter((o) => shown.has(o)).sort(byMagnitude);
+    if (ops.length === 0) continue;
+    const regressions = ops.filter((o) => o.change_type === 'regression');
+    const improvements = ops.filter((o) => o.change_type === 'improvement');
+    const commit = String(g.meta.git_commit_id || 'unknown').slice(0, 8);
+
+    body += `
+    <h3 style="border-bottom:2px solid #e7f1ff;padding-bottom:4px;">${esc(g.label)}</h3>
+    <p class="muted">
+      <strong>Latest:</strong> ${esc(day(g.meta.measurement_date))} ·
+      <strong>Previous:</strong> ${esc(day(g.meta.previous_date))} ·
+      <strong>tt-metal commit:</strong> <code>${esc(commit)}</code>
+    </p>`;
+    if (regressions.length) {
+      body += `<h4 style="color:#dc3545;">⬇️ Degradations (slower)</h4>${regressions.map(opBlock).join('')}`;
+    }
+    if (improvements.length) {
+      body += `<h4 style="color:#28a745;">⬆️ Improvements (faster)</h4>${improvements.map(opBlock).join('')}`;
+    }
   }
-  if (improvements.length) {
-    body += `<h3 style="color:#28a745;">⬆️ Improvements (faster)</h3>${improvements.map(opBlock).join('')}`;
+
+  if (omitted > 0) {
+    body += `<p><em>…and ${omitted} smaller change(s) not listed. See the
+      <a href="${esc(siteUrl)}">dashboard</a> for the full picture.</em></p>`;
   }
 
   body += `
@@ -181,6 +227,6 @@ export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, ops, meta }) {
       <a class="unsub" href="${esc(unsubscribeUrl)}">Unsubscribe</a> from these alerts.
     </p>`;
 
-  const subject = `TTNN Performance Alert: ${sorted.length} operation(s) crossed your thresholds`;
+  const subject = `TTNN Performance Alert: ${total} operation(s) crossed your thresholds`;
   return { subject, html: page(body) };
 }
