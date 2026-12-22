@@ -1,0 +1,176 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker/index.js';
+import { makeEnv, makeCtx, stubEmail, SITE } from './helpers.js';
+
+const post = (path, body, headers = {}) =>
+  new Request(`${SITE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+const get = (path) => new Request(`${SITE}${path}`);
+
+async function call(env, request) {
+  const ctx = makeCtx();
+  const res = await worker.fetch(request, env, ctx);
+  await ctx.settle();
+  return res;
+}
+
+const linkFrom = (email) => {
+  const m = email.html.match(/href="([^"]*\/api\/confirm[^"]*)"/);
+  return m[1].replace(/&amp;/g, '&').slice(SITE.length);
+};
+
+test('subscribe → confirm → unsubscribe round trip', async () => {
+  const env = makeEnv();
+  const mail = stubEmail();
+  try {
+    const res = await call(env, post('/api/subscribe', { email: ' Me@Example.com ', degrade_pct: 10 }));
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+    assert.equal(env.DB.subscribers.length, 1);
+    assert.equal(env.DB.subscribers[0].email, 'me@example.com');
+    assert.equal(env.DB.subscribers[0].confirmed, 0);
+
+    const page = await call(env, get(linkFrom(mail.sent[0])));
+    assert.match(await page.text(), /Subscription confirmed/);
+    assert.equal(page.headers.get('Referrer-Policy'), 'no-referrer');
+    assert.match(page.headers.get('Content-Security-Policy'), /default-src 'none'/);
+    assert.equal(env.DB.subscribers[0].confirmed, 1);
+
+    // The link is single-use.
+    assert.match(await (await call(env, get(linkFrom(mail.sent[0])))).text(), /Link expired/);
+
+    const token = env.DB.subscribers[0].unsub_token;
+    assert.match(await (await call(env, get(`/api/unsubscribe?token=${token}`))).text(), /Unsubscribed/);
+    assert.equal(env.DB.subscribers.length, 0);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('re-subscribing a confirmed address changes nothing until the emailed link is used', async () => {
+  const env = makeEnv();
+  const mail = stubEmail();
+  try {
+    const first = await call(env, post('/api/subscribe', { email: 'me@example.com', degrade_pct: 10 }));
+    await call(env, get(linkFrom(mail.sent[0])));
+
+    const second = await call(env, post('/api/subscribe', { email: 'me@example.com', degrade_pct: 900 }));
+    // Indistinguishable from a first-time signup…
+    assert.deepEqual(await second.json(), await first.json());
+    // …and the stored thresholds are untouched.
+    const row = env.DB.subscribers[0];
+    assert.equal(row.degrade_pct, 10);
+    assert.equal(row.confirmed, 1);
+
+    assert.equal(mail.sent.length, 2);
+    assert.match(mail.sent[1].subject, /new TTNN alert thresholds/);
+    const page = await call(env, get(linkFrom(mail.sent[1])));
+    assert.match(await page.text(), /Alert preferences updated/);
+    assert.equal(row.degrade_pct, 900);
+    assert.equal(row.improve_pct, null);
+    assert.equal(row.confirmed, 1);
+    assert.equal(row.confirm_token, null);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('threshold-change link rejects out-of-range values', async () => {
+  const env = makeEnv();
+  const mail = stubEmail();
+  try {
+    await call(env, post('/api/subscribe', { email: 'me@example.com', degrade_pct: 10 }));
+    await call(env, get(linkFrom(mail.sent[0])));
+    await call(env, post('/api/subscribe', { email: 'me@example.com', degrade_pct: 20 }));
+    const link = linkFrom(mail.sent[1]).replace('degrade_pct=20', 'degrade_pct=-5');
+    assert.match(await (await call(env, get(link))).text(), /Link expired/);
+    assert.equal(env.DB.subscribers[0].degrade_pct, 10);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('POSTs from another origin are refused', async () => {
+  const env = makeEnv();
+  const mail = stubEmail();
+  try {
+    const body = { email: 'victim@example.com', degrade_pct: 10 };
+    for (const headers of [{ Origin: 'https://evil.example' }, { 'Sec-Fetch-Site': 'cross-site' }, { Origin: 'null' }]) {
+      const res = await call(env, post('/api/subscribe', body, headers));
+      assert.equal(res.status, 403, JSON.stringify(headers));
+    }
+    for (const path of ['/api/admin/subscribers/delete', '/api/admin/subscribers/update']) {
+      assert.equal((await call(env, post(path, body, { Origin: 'https://evil.example' }))).status, 403);
+    }
+    assert.equal(env.DB.subscribers.length, 0);
+    assert.equal(mail.sent.length, 0);
+
+    // Same origin (and no Origin at all, e.g. curl) still works.
+    assert.equal((await call(env, post('/api/subscribe', body, { Origin: SITE }))).status, 200);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('body must be small JSON with a JSON content type', async () => {
+  const env = makeEnv();
+  const body = JSON.stringify({ email: 'a@example.com', degrade_pct: 10 });
+  const res = (b, h) => call(env, post('/api/subscribe', b, h));
+  assert.equal((await res(body, { 'Content-Type': 'text/plain' })).status, 415);
+  assert.equal((await res('{not json')).status, 400);
+  assert.equal((await res('[1,2]')).status, 400);
+  assert.equal((await res('null')).status, 400);
+  assert.equal((await res(JSON.stringify({ email: 'a@example.com', pad: 'x'.repeat(5000) }))).status, 413);
+  assert.equal(env.DB.subscribers.length, 0);
+});
+
+test('malformed tokens never reach the database', async () => {
+  const env = makeEnv({
+    DB: { prepare() { throw new Error('DB must not be queried'); } },
+  });
+  for (const t of ['', 'abc', 'G'.repeat(32), 'a'.repeat(33), "' OR 1=1 --"]) {
+    const q = `?token=${encodeURIComponent(t)}`;
+    assert.match(await (await call(env, get(`/api/confirm${q}`))).text(), /Link expired/);
+    assert.match(await (await call(env, get(`/api/unsubscribe${q}`))).text(), /Already unsubscribed/);
+  }
+});
+
+test('one-click unsubscribe (POST from a mail provider) works without a JSON body', async () => {
+  const env = makeEnv();
+  const mail = stubEmail();
+  try {
+    await call(env, post('/api/subscribe', { email: 'me@example.com', degrade_pct: 10 }));
+    const token = env.DB.subscribers[0].unsub_token;
+    const res = await call(env, new Request(`${SITE}/api/unsubscribe?token=${token}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://mail.example' },
+      body: 'List-Unsubscribe=One-Click',
+    }));
+    assert.equal(res.status, 200);
+    assert.equal(env.DB.subscribers.length, 0);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('admin endpoints fail closed; unexpected errors become a generic 500', async () => {
+  const env = makeEnv(); // no ADMIN_HOSTNAME → never "at home"
+  assert.deepEqual(await (await call(env, get('/api/admin/context'))).json(), { atHome: false });
+  assert.equal((await call(env, get('/api/admin/subscribers'))).status, 403);
+  assert.equal((await call(env, post('/api/admin/subscribers/delete', { email: 'a@example.com', password: 'x' }))).status, 403);
+  assert.equal((await call(env, get('/api/nope'))).status, 404);
+
+  const broken = makeEnv({ DB: { prepare() { throw new Error('secret internal detail'); } } });
+  const res = await call(broken, post('/api/subscribe', { email: 'a@example.com', degrade_pct: 10 }));
+  assert.equal(res.status, 500);
+  assert.doesNotMatch(await res.text(), /secret internal detail/);
+});
+
+test('non-API paths are served from static assets', async () => {
+  const env = makeEnv({ ASSETS: { fetch: async () => new Response('spa') } });
+  assert.equal(await (await call(env, get('/'))).text(), 'spa');
+});

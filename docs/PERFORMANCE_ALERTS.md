@@ -15,11 +15,13 @@ Browser ──POST /api/subscribe──▶ Worker ──▶ D1 (row: confirmed =
                                    └──▶ Resend "confirm your subscription" email
 Click link ──GET /api/confirm?token─▶ Worker ──▶ D1 (confirmed = 1)
 
-Cron (daily 04:00 UTC) ──▶ Worker.scheduled ──▶ read newest 2 data files (ASSETS)
-                                             ──▶ compute per-op % change
+Cron (daily 04:00 UTC) ──▶ Worker.scheduled ──▶ read data/workflow/index.json (ASSETS)
+                                             ──▶ for each combo with a new measurement:
+                                                   read its newest 2 files, compute per-op % change
                                              ──▶ for each confirmed subscriber:
-                                                   ops crossing their %  ──▶ tailored Resend email
-                                             ──▶ record processed measurement (idempotency)
+                                                   ops crossing their %  ──▶ ONE tailored Resend email,
+                                                                            grouped by combo
+                                             ──▶ record processed measurements (idempotency)
 
 Alert footer ──GET /api/unsubscribe?token─▶ Worker ──▶ D1 delete row
 ```
@@ -34,19 +36,36 @@ The signup form is public, so a confirmation step is mandatory: a new row is
 created `confirmed = 0` and receives **no** alerts until the confirmation link is
 clicked. Every alert email carries a one-click unsubscribe link.
 
+### Changing thresholds
+
+Submitting the form again with an address that is already confirmed does **not**
+change anything by itself (the form is public, so anyone could type your
+address). It emails a link instead; the new thresholds apply once that link is
+clicked. The form's response is the same whether or not the address is already
+subscribed.
+
+### What is compared
+
+All combos in `data/workflow/index.json` (board × dtype × shape, currently 8) are
+checked. For each one, the newest measurement is compared with the one before
+it. A subscriber gets at most one email per run; it lists the operations that
+crossed their thresholds, grouped by combo, biggest changes first (capped at
+60 operations, with a count of what was left out).
+
 ### Idempotency
 
-Each run records `last_alert_key = "<measurement_date>|<git_commit_id>"` in the
-`meta` table, but only after all sends for that measurement succeed. A re-run on
-the same data is a no-op; a failed send (e.g. Resend outage) leaves the key unset
-so the next cron retries.
+Each run records `last_alert_key:<combo> = "<measurement_date>|<git_commit_id>"`
+in the `meta` table for every combo it processed, but only after all sends
+succeed. A re-run on the same data is a no-op; a combo whose data lands late is
+alerted on its own at the next run; a failed send (e.g. Resend outage) leaves the
+keys unset so the next cron retries.
 
 ## Components
 
 | Piece | File | Role |
 |-------|------|------|
 | Worker entry | `worker/index.js` | Routes `/api/*`, serves the SPA, runs the cron |
-| Alert engine | `worker/alerts.js` | Compares the two newest measurements, matches per-subscriber thresholds |
+| Alert engine | `worker/alerts.js` | Per combo, compares the two newest measurements; matches per-subscriber thresholds |
 | Email | `worker/email.js` | Resend send + confirmation / alert HTML |
 | D1 helpers | `worker/db.js` | Subscriber upsert / confirm / unsubscribe / list |
 | Validation | `worker/validate.js` | Email + threshold checks |
@@ -86,6 +105,9 @@ npx wrangler secret put FROM_EMAIL
 
 ## Local development & testing
 
+`npm test` runs the Worker's unit tests (`test/`, plain `node --test`, in-memory
+stand-ins for D1 / assets / Resend) — the alert engine and the `/api/*` routes.
+
 `npm run dev` (Vite :3000) serves the SPA but **cannot** exercise `/api/*` — those
 routes only exist in the Worker. Use Wrangler:
 
@@ -124,7 +146,9 @@ actual confirmation / alert mail.
 - **Subscribed but no alerts** — the address must be **confirmed** (click the link);
   unconfirmed rows are skipped. Also check that some op actually crossed the
   chosen threshold that day.
-- **"Not enough measurements"** — the engine needs ≥ 2 files in `data/index.json`.
+- **A combo is never mentioned** — the engine needs ≥ 2 files for that combo in
+  `data/workflow/index.json`. The run summary in the Worker logs lists the combos
+  it processed (`combos`) and any it could not read (`unreadable`).
 - **Alerts didn't fire after a data push** — the cron runs at 04:00 UTC; data is
   published ~02:00 UTC. A late deploy delays alerts by at most a day (idempotency
   guard prevents a double-send once it does run).
@@ -133,7 +157,12 @@ actual confirmation / alert mail.
 
 - Secrets live in Cloudflare (never in code or the repo).
 - Double opt-in + per-email unsubscribe token; an attacker can't subscribe a
-  victim to ongoing mail (only a single ignorable confirmation).
+  victim to ongoing mail (only a single ignorable confirmation), and can't change
+  a subscriber's thresholds (that needs the emailed link too).
+- State-changing `POST`s must be same-origin JSON; request bodies are capped at
+  4 KB. `/api/*` responses are `no-store`.
+- Alert emails carry `List-Unsubscribe` / one-click headers; the Worker accepts
+  the one-click `POST` on the unsubscribe URL.
 - Email content is performance metrics only.
 - HTTPS to Resend.
 
