@@ -5,7 +5,9 @@ import { validateSubscription, validateThresholds } from './validate.js';
 import {
   upsertSubscriber,
   confirmByToken,
+  hasConfirmToken,
   deleteByUnsubToken,
+  hasUnsubToken,
   countConfirmed,
   listAllSubscribers,
   deleteByEmail,
@@ -117,16 +119,24 @@ async function readJsonBody(request) {
   }
 }
 
-// Minimal HTML page for the confirm / unsubscribe link landings.
-const htmlPage = (title, message, siteUrl) =>
+// Minimal HTML page for the confirm / unsubscribe link landings. With `action`
+// ({ url, label }) the page shows a button that POSTs to `url`: the emailed
+// links only ever *show* this page on GET, and nothing changes until the button
+// is pressed. That keeps mail-security scanners and link previewers, which
+// pre-open every URL in a message, from confirming or unsubscribing on the
+// recipient's behalf.
+const htmlPage = (title, message, siteUrl, action = null) =>
   new Response(
     `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
      <meta name="robots" content="noindex">
      <title>${escapeHtml(title)}</title>
      <style>body{font-family:system-ui,Arial,sans-serif;background:#f1f5f9;color:#0f172a;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
      .card{background:#fff;padding:32px 40px;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.1);max-width:420px;text-align:center}
-     a{color:#2563eb}</style></head>
+     a{color:#2563eb}
+     button{font:inherit;font-weight:600;color:#fff;background:#2563eb;border:0;border-radius:8px;padding:12px 24px;cursor:pointer}
+     button:hover,button:focus-visible{background:#1d4ed8}</style></head>
      <body><div class="card"><h1 style="font-size:1.5em">${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>
+     ${action ? `<form method="post" action="${escapeHtml(action.url)}"><button type="submit">${escapeHtml(action.label)}</button></form>` : ''}
      <p><a href="${escapeHtml(siteUrl || '/')}">← Back to the dashboard</a></p></div></body></html>`,
     {
       status: 200,
@@ -139,7 +149,7 @@ const htmlPage = (title, message, siteUrl) =>
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
         'Content-Security-Policy':
-          "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+          "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       },
     }
   );
@@ -200,7 +210,12 @@ async function handleSubscribe(request, env, ctx) {
   return json({ ok: true, message: SUBSCRIBE_OK_MESSAGE });
 }
 
-async function handleConfirm(url, env, ctx) {
+// Does this request come from a person's browser (form post / navigation)
+// rather than a mail provider's one-click unsubscribe call?
+const wantsHtml = (request) => (request.headers.get('Accept') || '').includes('text/html');
+
+// GET shows a page with a button; POST (the button) does the work.
+async function handleConfirm(request, url, env, ctx) {
   const token = url.searchParams.get('token');
   const expired = () =>
     htmlPage(
@@ -223,6 +238,41 @@ async function handleConfirm(url, env, ctx) {
     newThresholds = v.value;
   }
 
+  if (request.method === 'GET') {
+    const pending = await hasConfirmToken(env.DB, token);
+    if (!pending) return expired();
+    // Rebuild the target from validated values only — never echo the raw query.
+    const params = new URLSearchParams({ token });
+    const parts = [];
+    if (pending.confirmed && newThresholds) {
+      const { improve_pct, degrade_pct } = newThresholds;
+      if (improve_pct != null) {
+        params.set('improve_pct', String(improve_pct));
+        parts.push(`improvements of ${improve_pct}% or more`);
+      }
+      if (degrade_pct != null) {
+        params.set('degrade_pct', String(degrade_pct));
+        parts.push(`degradations of ${degrade_pct}% or more`);
+      }
+    }
+    const action = { url: `/api/confirm?${params}`, label: pending.confirmed ? 'Apply new thresholds' : 'Confirm subscription' };
+    return pending.confirmed
+      ? htmlPage(
+          'Change your alert thresholds?',
+          parts.length
+            ? `You will be alerted about ${parts.join(' and ')}.`
+            : 'Press the button to finish.',
+          env.SITE_URL,
+          action
+        )
+      : htmlPage(
+          'Confirm your subscription',
+          'Press the button to start receiving TTNN performance alerts.',
+          env.SITE_URL,
+          action
+        );
+  }
+
   const subscriber = await confirmByToken(env.DB, token, newThresholds);
   if (!subscriber) return expired();
 
@@ -242,22 +292,36 @@ async function handleConfirm(url, env, ctx) {
   );
 }
 
+// GET shows a page with an "Unsubscribe" button; POST removes the subscriber.
+// POST is also what mail providers send for RFC 8058 one-click unsubscribe
+// (the List-Unsubscribe header), which only needs a 2xx, not a page.
 async function handleUnsubscribe(request, url, env, ctx) {
   const token = url.searchParams.get('token');
+  const gone = () =>
+    htmlPage(
+      'Already unsubscribed',
+      'This link is invalid or you were already unsubscribed.',
+      env.SITE_URL
+    );
+
+  if (request.method === 'GET') {
+    if (!isToken(token) || !(await hasUnsubToken(env.DB, token))) return gone();
+    return htmlPage(
+      'Unsubscribe from TTNN alerts?',
+      'Press the button to stop receiving performance alert emails.',
+      env.SITE_URL,
+      { url: `/api/unsubscribe?${new URLSearchParams({ token })}`, label: 'Unsubscribe' }
+    );
+  }
+
   const removed = isToken(token) ? await deleteByUnsubToken(env.DB, token) : null;
   if (removed) {
     ctx.waitUntil(notifyAdmin(env, 'unsubscribed', removed));
   }
-  // RFC 8058 one-click unsubscribe: mail providers POST to the List-Unsubscribe
-  // URL and only need a 2xx, not a page.
-  if (request.method === 'POST') return json({ ok: true });
-  return htmlPage(
-    removed ? 'Unsubscribed' : 'Already unsubscribed',
-    removed
-      ? 'You have been removed and will no longer receive alerts.'
-      : 'This link is invalid or you were already unsubscribed.',
-    env.SITE_URL
-  );
+  if (!wantsHtml(request)) return json({ ok: true });
+  return removed
+    ? htmlPage('Unsubscribed', 'You have been removed and will no longer receive alerts.', env.SITE_URL)
+    : gone();
 }
 
 // Cheap "should the admin UI show?" probe. Leaks only a boolean — no PII, no
@@ -338,13 +402,13 @@ async function handleApi(request, env, ctx, url) {
   const { pathname } = url;
   const { method } = request;
 
-  // One-click unsubscribe is POSTed by mail providers (cross-site by nature)
-  // and is authorised by the unguessable token alone, like the GET link.
-  if (pathname === '/api/unsubscribe' && (method === 'GET' || method === 'POST')) {
-    return handleUnsubscribe(request, url, env, ctx);
-  }
-  if (pathname === '/api/confirm' && method === 'GET') {
-    return handleConfirm(url, env, ctx);
+  // Confirm / unsubscribe: GET renders a page with a button, POST acts. These
+  // POSTs are authorised by the unguessable token in the URL alone (one-click
+  // unsubscribe is sent by mail providers, cross-site by nature), so they are
+  // exempt from the same-origin check below.
+  if (method === 'GET' || method === 'POST') {
+    if (pathname === '/api/unsubscribe') return handleUnsubscribe(request, url, env, ctx);
+    if (pathname === '/api/confirm') return handleConfirm(request, url, env, ctx);
   }
 
   if (method === 'POST') {

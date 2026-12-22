@@ -103,6 +103,23 @@ export async function confirmByToken(db, token, newThresholds = null) {
   return { ...subscriber, updated: false };
 }
 
+// Read-only token checks for the confirm / unsubscribe landing pages, which must
+// not change anything on a plain GET (mail scanners pre-open links).
+export async function hasConfirmToken(db, token) {
+  if (!token) return null;
+  const row = await db
+    .prepare('SELECT confirmed FROM subscribers WHERE confirm_token = ?')
+    .bind(token)
+    .first();
+  return row ? { confirmed: row.confirmed === 1 } : null;
+}
+
+export async function hasUnsubToken(db, token) {
+  if (!token) return false;
+  const row = await db.prepare('SELECT id FROM subscribers WHERE unsub_token = ?').bind(token).first();
+  return !!row;
+}
+
 // Delete a subscriber by unsubscribe token. Returns the deleted row
 // { email, improve_pct, degrade_pct, confirmed } if one matched, else null.
 export async function deleteByUnsubToken(db, token) {

@@ -13,7 +13,8 @@ only the operations that crossed *their* thresholds.
 ```
 Browser ──POST /api/subscribe──▶ Worker ──▶ D1 (row: confirmed = 0)
                                    └──▶ Resend "confirm your subscription" email
-Click link ──GET /api/confirm?token─▶ Worker ──▶ D1 (confirmed = 1)
+Click link ──GET /api/confirm?token─▶ Worker ──▶ page with a "Confirm" button (no change yet)
+Press it   ──POST /api/confirm?token─▶ Worker ──▶ D1 (confirmed = 1)
 
 Cron (daily 04:00 UTC) ──▶ Worker.scheduled ──▶ read data/workflow/index.json (ASSETS)
                                              ──▶ for each combo with a new measurement:
@@ -23,7 +24,8 @@ Cron (daily 04:00 UTC) ──▶ Worker.scheduled ──▶ read data/workflow/i
                                                                             grouped by combo
                                              ──▶ record processed measurements (idempotency)
 
-Alert footer ──GET /api/unsubscribe?token─▶ Worker ──▶ D1 delete row
+Alert footer ──GET /api/unsubscribe?token─▶ Worker ──▶ page with an "Unsubscribe" button
+Press it     ──POST /api/unsubscribe?token─▶ Worker ──▶ D1 delete row
 ```
 
 Everything runs on the existing Cloudflare Worker — no GitHub Actions involvement.
@@ -128,9 +130,10 @@ curl -X POST localhost:8787/api/subscribe \
 # Inspect the row (grab confirm_token / unsub_token)
 npx wrangler d1 execute ttnn-alerts --local --command "SELECT * FROM subscribers"
 
-# Confirm, then unsubscribe
-curl "localhost:8787/api/confirm?token=<confirm_token>"
-curl "localhost:8787/api/unsubscribe?token=<unsub_token>"
+# Confirm, then unsubscribe. GET only renders a page with a button; the POST
+# (what the button sends) does the work.
+curl -X POST "localhost:8787/api/confirm?token=<confirm_token>"
+curl -X POST "localhost:8787/api/unsubscribe?token=<unsub_token>"
 
 # Manually fire the daily run (cron isn't auto-triggered locally)
 curl "localhost:8787/cdn-cgi/handler/scheduled"
@@ -159,6 +162,9 @@ actual confirmation / alert mail.
 - Double opt-in + per-email unsubscribe token; an attacker can't subscribe a
   victim to ongoing mail (only a single ignorable confirmation), and can't change
   a subscriber's thresholds (that needs the emailed link too).
+- Opening a confirm / unsubscribe link never changes anything by itself — the
+  page it shows has a button that does. Mail scanners and link previewers that
+  pre-open URLs therefore can't confirm or unsubscribe for the recipient.
 - State-changing `POST`s must be same-origin JSON; request bodies are capped at
   4 KB. `/api/*` responses are `no-store`.
 - Alert emails carry `List-Unsubscribe` / one-click headers; the Worker accepts

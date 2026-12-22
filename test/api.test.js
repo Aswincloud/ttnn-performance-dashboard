@@ -10,6 +10,14 @@ const post = (path, body, headers = {}) =>
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 const get = (path) => new Request(`${SITE}${path}`);
+// What the button on a confirm / unsubscribe page does.
+const press = (path) =>
+  new Request(`${SITE}${path}`, {
+    method: 'POST',
+    headers: { Accept: 'text/html', 'Content-Type': 'application/x-www-form-urlencoded', Origin: SITE },
+  });
+const actionFrom = (html) => html.match(/<form method="post" action="([^"]*)"/)[1].replace(/&amp;/g, '&');
+
 
 async function call(env, request) {
   const ctx = makeCtx();
@@ -34,18 +42,30 @@ test('subscribe → confirm → unsubscribe round trip', async () => {
     assert.equal(env.DB.subscribers[0].email, 'me@example.com');
     assert.equal(env.DB.subscribers[0].confirmed, 0);
 
-    const page = await call(env, get(linkFrom(mail.sent[0])));
+    // Opening the emailed link (as a mail scanner would) changes nothing…
+    const landing = await call(env, get(linkFrom(mail.sent[0])));
+    const landingHtml = await landing.text();
+    assert.match(landingHtml, /Confirm your subscription/);
+    assert.equal(landing.headers.get('Referrer-Policy'), 'no-referrer');
+    assert.match(landing.headers.get('Content-Security-Policy'), /default-src 'none'/);
+    assert.equal(env.DB.subscribers[0].confirmed, 0);
+
+    // …pressing the button on that page does.
+    const page = await call(env, press(actionFrom(landingHtml)));
     assert.match(await page.text(), /Subscription confirmed/);
-    assert.equal(page.headers.get('Referrer-Policy'), 'no-referrer');
-    assert.match(page.headers.get('Content-Security-Policy'), /default-src 'none'/);
     assert.equal(env.DB.subscribers[0].confirmed, 1);
 
     // The link is single-use.
     assert.match(await (await call(env, get(linkFrom(mail.sent[0])))).text(), /Link expired/);
+    assert.match(await (await call(env, press(actionFrom(landingHtml)))).text(), /Link expired/);
 
     const token = env.DB.subscribers[0].unsub_token;
-    assert.match(await (await call(env, get(`/api/unsubscribe?token=${token}`))).text(), /Unsubscribed/);
+    const unsub = await (await call(env, get(`/api/unsubscribe?token=${token}`))).text();
+    assert.match(unsub, /Unsubscribe from TTNN alerts\?/);
+    assert.equal(env.DB.subscribers.length, 1);
+    assert.match(await (await call(env, press(actionFrom(unsub)))).text(), /You have been removed/);
     assert.equal(env.DB.subscribers.length, 0);
+    assert.match(await (await call(env, get(`/api/unsubscribe?token=${token}`))).text(), /Already unsubscribed/);
   } finally {
     mail.restore();
   }
@@ -56,7 +76,7 @@ test('re-subscribing a confirmed address changes nothing until the emailed link 
   const mail = stubEmail();
   try {
     const first = await call(env, post('/api/subscribe', { email: 'me@example.com', degrade_pct: 10 }));
-    await call(env, get(linkFrom(mail.sent[0])));
+    await call(env, press(linkFrom(mail.sent[0])));
 
     const second = await call(env, post('/api/subscribe', { email: 'me@example.com', degrade_pct: 900 }));
     // Indistinguishable from a first-time signup…
@@ -68,7 +88,10 @@ test('re-subscribing a confirmed address changes nothing until the emailed link 
 
     assert.equal(mail.sent.length, 2);
     assert.match(mail.sent[1].subject, /new TTNN alert thresholds/);
-    const page = await call(env, get(linkFrom(mail.sent[1])));
+    const landing = await (await call(env, get(linkFrom(mail.sent[1])))).text();
+    assert.match(landing, /degradations of 900% or more/);
+    assert.equal(row.degrade_pct, 10);
+    const page = await call(env, press(actionFrom(landing)));
     assert.match(await page.text(), /Alert preferences updated/);
     assert.equal(row.degrade_pct, 900);
     assert.equal(row.improve_pct, null);
@@ -84,10 +107,11 @@ test('threshold-change link rejects out-of-range values', async () => {
   const mail = stubEmail();
   try {
     await call(env, post('/api/subscribe', { email: 'me@example.com', degrade_pct: 10 }));
-    await call(env, get(linkFrom(mail.sent[0])));
+    await call(env, press(linkFrom(mail.sent[0])));
     await call(env, post('/api/subscribe', { email: 'me@example.com', degrade_pct: 20 }));
     const link = linkFrom(mail.sent[1]).replace('degrade_pct=20', 'degrade_pct=-5');
     assert.match(await (await call(env, get(link))).text(), /Link expired/);
+    assert.match(await (await call(env, press(link))).text(), /Link expired/);
     assert.equal(env.DB.subscribers[0].degrade_pct, 10);
   } finally {
     mail.restore();
@@ -134,8 +158,10 @@ test('malformed tokens never reach the database', async () => {
   });
   for (const t of ['', 'abc', 'G'.repeat(32), 'a'.repeat(33), "' OR 1=1 --"]) {
     const q = `?token=${encodeURIComponent(t)}`;
-    assert.match(await (await call(env, get(`/api/confirm${q}`))).text(), /Link expired/);
-    assert.match(await (await call(env, get(`/api/unsubscribe${q}`))).text(), /Already unsubscribed/);
+    for (const req of [get, press]) {
+      assert.match(await (await call(env, req(`/api/confirm${q}`))).text(), /Link expired/);
+      assert.match(await (await call(env, req(`/api/unsubscribe${q}`))).text(), /Already unsubscribed/);
+    }
   }
 });
 
