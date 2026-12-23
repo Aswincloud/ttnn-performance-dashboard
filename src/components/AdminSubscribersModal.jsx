@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useDialogFocus } from '../utils/useDialogFocus';
 import { X, Users, Loader2, RefreshCw, Pencil, Trash2, Check, Ban } from 'lucide-react';
 
 // Read-only subscriber list + admin edit/delete for the operator. The list is
@@ -6,6 +7,7 @@ import { X, Users, Loader2, RefreshCw, Pencil, Trash2, Check, Ban } from 'lucide
 // additionally require a password, held in memory only for the session (it's a
 // credential — never written to localStorage).
 const AdminSubscribersModal = ({ isOpen, onClose }) => {
+  const dialogRef = useDialogFocus(isOpen);
   const [data, setData] = useState(null);
   const [status, setStatus] = useState('idle'); // idle | loading | ok | error
   const [message, setMessage] = useState('');
@@ -149,7 +151,12 @@ const AdminSubscribersModal = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div
-        className="glass-card max-w-3xl w-full max-h-[90vh] flex flex-col"
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-dialog-title"
+        className="glass-card max-w-3xl w-full max-h-[90vh] flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -162,7 +169,7 @@ const AdminSubscribersModal = ({ isOpen, onClose }) => {
               </div>
             </div>
             <div className="ml-4">
-              <h2 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+              <h2 id="admin-dialog-title" className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                 Alert Subscribers
               </h2>
               <p className="text-sm text-gray-600 dark:text-gray-400">

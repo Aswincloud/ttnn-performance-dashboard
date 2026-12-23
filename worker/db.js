@@ -9,12 +9,16 @@ export function newToken() {
   return s;
 }
 
-// Create a pending (unconfirmed) subscriber, or update the thresholds of an
+// Create a pending (unconfirmed) subscriber, or start a threshold change for an
 // existing one. Returns { confirmToken, alreadyConfirmed }.
 //
-// Re-subscribing an existing CONFIRMED address just updates its thresholds in
-// place (no new confirmation needed). Re-subscribing an unconfirmed address
-// rotates its confirm token and re-sends confirmation.
+// The caller of /api/subscribe is unauthenticated, so nothing about a CONFIRMED
+// subscription may change on their say-so alone: for a confirmed address we only
+// mint a fresh confirm token (stored in the otherwise-unused confirm_token
+// column) and leave the thresholds untouched. The requested thresholds travel in
+// the emailed link and are applied by confirmByToken once the owner clicks it.
+// Re-subscribing an unconfirmed address refreshes its thresholds and rotates its
+// confirm token.
 export async function upsertSubscriber(db, { email, improve_pct, degrade_pct }) {
   const existing = await db
     .prepare('SELECT id, confirmed FROM subscribers WHERE email = ?')
@@ -22,16 +26,15 @@ export async function upsertSubscriber(db, { email, improve_pct, degrade_pct }) 
     .first();
 
   const now = new Date().toISOString();
+  const confirmToken = newToken();
 
   if (existing && existing.confirmed === 1) {
     await db
-      .prepare('UPDATE subscribers SET improve_pct = ?, degrade_pct = ? WHERE id = ?')
-      .bind(improve_pct, degrade_pct, existing.id)
+      .prepare('UPDATE subscribers SET confirm_token = ? WHERE id = ?')
+      .bind(confirmToken, existing.id)
       .run();
-    return { confirmToken: null, alreadyConfirmed: true };
+    return { confirmToken, alreadyConfirmed: true };
   }
-
-  const confirmToken = newToken();
 
   if (existing) {
     // Unconfirmed row exists — refresh thresholds + token, keep unsub_token.
@@ -54,23 +57,42 @@ export async function upsertSubscriber(db, { email, improve_pct, degrade_pct }) 
   return { confirmToken, alreadyConfirmed: false };
 }
 
-// Flip a pending subscriber to confirmed. Returns the subscriber row
-// { email, improve_pct, degrade_pct, unsub_token } on success, or null if the
-// token didn't match a pending row.
-export async function confirmByToken(db, token) {
+// Redeem a confirm token. Two cases, told apart by the row's current state:
+//   - pending row   → flip it to confirmed (thresholds are already on the row);
+//   - confirmed row → the token authorises a threshold change; apply
+//                     `newThresholds` ({ improve_pct, degrade_pct }) if given.
+// Returns { email, improve_pct, degrade_pct, unsub_token, updated } on success
+// (`updated` is true for the threshold-change case), or null if the token
+// didn't match a row.
+export async function confirmByToken(db, token, newThresholds = null) {
   if (!token) return null;
   const row = await db
     .prepare(
-      'SELECT id, email, improve_pct, degrade_pct, unsub_token FROM subscribers WHERE confirm_token = ?'
+      'SELECT id, email, improve_pct, degrade_pct, unsub_token, confirmed FROM subscribers WHERE confirm_token = ?'
     )
     .bind(token)
     .first();
   if (!row) return null;
 
-  // Confirm conditionally on the token still being present, so a double-clicked
-  // link can't confirm twice. Only the request whose UPDATE actually changed a
-  // row "wins" — the loser sees changes === 0 and is treated as already-used.
-  // This is what prevents duplicate "confirmed" admin notifications.
+  const { confirmed, ...subscriber } = row;
+
+  // Both updates are conditional on the token still being present, so a
+  // double-clicked link can't be redeemed twice. Only the request whose UPDATE
+  // actually changed a row "wins" — the loser sees changes === 0 and is treated
+  // as already-used. This is what prevents duplicate admin notifications.
+  if (confirmed === 1) {
+    const improve = newThresholds ? newThresholds.improve_pct : row.improve_pct;
+    const degrade = newThresholds ? newThresholds.degrade_pct : row.degrade_pct;
+    const res = await db
+      .prepare(
+        'UPDATE subscribers SET improve_pct = ?, degrade_pct = ?, confirm_token = NULL WHERE confirm_token = ?'
+      )
+      .bind(improve, degrade, token)
+      .run();
+    if ((res.meta?.changes ?? 0) === 0) return null;
+    return { ...subscriber, improve_pct: improve, degrade_pct: degrade, updated: true };
+  }
+
   const res = await db
     .prepare(
       'UPDATE subscribers SET confirmed = 1, confirm_token = NULL, confirmed_at = ? WHERE confirm_token = ?'
@@ -78,7 +100,24 @@ export async function confirmByToken(db, token) {
     .bind(new Date().toISOString(), token)
     .run();
   if ((res.meta?.changes ?? 0) === 0) return null;
-  return row;
+  return { ...subscriber, updated: false };
+}
+
+// Read-only token checks for the confirm / unsubscribe landing pages, which must
+// not change anything on a plain GET (mail scanners pre-open links).
+export async function hasConfirmToken(db, token) {
+  if (!token) return null;
+  const row = await db
+    .prepare('SELECT confirmed FROM subscribers WHERE confirm_token = ?')
+    .bind(token)
+    .first();
+  return row ? { confirmed: row.confirmed === 1 } : null;
+}
+
+export async function hasUnsubToken(db, token) {
+  if (!token) return false;
+  const row = await db.prepare('SELECT id FROM subscribers WHERE unsub_token = ?').bind(token).first();
+  return !!row;
 }
 
 // Delete a subscriber by unsubscribe token. Returns the deleted row

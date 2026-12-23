@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useDialogFocus } from '../utils/useDialogFocus';
 import { X, Search, Book, Zap, Code, Filter } from 'lucide-react';
 import { operationsCatalog } from '../utils/operationsCatalog';
 
@@ -48,6 +49,7 @@ const buildCatalogData = () => ({
 const catalogData = buildCatalogData();
 
 const CatalogModal = ({ isOpen, onClose }) => {
+  const dialogRef = useDialogFocus(isOpen);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
@@ -82,7 +84,12 @@ const CatalogModal = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div 
-        className="glass-card max-w-6xl w-full max-h-[90vh] flex flex-col"
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="catalog-dialog-title"
+        className="glass-card max-w-6xl w-full max-h-[90vh] flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -95,7 +102,7 @@ const CatalogModal = ({ isOpen, onClose }) => {
               </div>
             </div>
             <div className="ml-4">
-              <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+              <h2 id="catalog-dialog-title" className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
                 TTNN Operations Catalog
               </h2>
               <p className="text-gray-600 dark:text-gray-400">
@@ -106,6 +113,7 @@ const CatalogModal = ({ isOpen, onClose }) => {
           <button
             onClick={onClose}
             className="p-2 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors duration-200"
+            aria-label="Close"
           >
             <X className="h-6 w-6 text-gray-500 dark:text-gray-400" />
           </button>

@@ -141,7 +141,7 @@ Run it from the tt-metal root, which has the `pytest.ini` the harness relies on 
 ```bash
 npm install
 npm run dev            # http://localhost:3000
-npm run lint && npm run build
+npm run lint && npm test && npm run build   # npm test = Worker unit tests
 npx playwright test    # smoke E2E against `vite preview`
 ```
 
@@ -153,6 +153,7 @@ Node 20 (`.nvmrc`). Built with React 19, Vite, Tailwind and Recharts. It's serve
 src/                       React app (App.jsx, components/, utils/dataLoader.js)
 worker/                    Cloudflare Worker: static assets + alert API + daily cron
 migrations/                D1 schema for subscribers
+test/                      Worker unit tests (node --test)
 test_eltwise_operations.py the op suite (one pytest per op)
 perf_measurement_script.py harness: --in-process timing, --shard, --merge, provenance stamp
 generate_workflow_index.py builds data/workflow/index.json + data/latest/*

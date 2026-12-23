@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { RefreshCw, AlertCircle, Zap, TrendingUp, Book, Bug, GitPullRequest, Bell, Users, Sun, Moon } from 'lucide-react';
 import GithubIcon from './components/icons/GithubIcon';
 import OverviewCards from './components/OverviewCards';
@@ -176,12 +176,19 @@ function App() {
   // Recreated only when the selection changes — exactly when we want to reload.
   // `comboKey` (comma-joined) is the stable primitive dep; the array identity
   // would change every render.
+  //
+  // Each call gets a sequence number; only the NEWEST request may touch state.
+  // Without this, ticking two combos quickly could let the slower, older
+  // response land last and show data for a selection that is no longer checked.
+  const requestSeq = useRef(0);
   const loadData = useCallback(async () => {
+    const seq = ++requestSeq.current;
     try {
       setLoading(true);
       setError(null);
 
       const performanceData = await loadPerformanceMulti(comboKey.split(','));
+      if (seq !== requestSeq.current) return; // superseded by a newer request
 
       if (!performanceData) {
         throw new Error('Failed to load performance data');
@@ -190,10 +197,11 @@ function App() {
       setData(performanceData);
       setLastRefresh(new Date());
     } catch (err) {
+      if (seq !== requestSeq.current) return;
       console.error('Error loading data:', err);
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   }, [comboKey]);
 
@@ -204,6 +212,9 @@ function App() {
   const loadAllData = async () => {
     if (!data || loadingAll || !data.byCombo) return;
 
+    // If the selection is reloaded while the history is still downloading, the
+    // days fetched here belong to the OLD selection and must be dropped.
+    const seq = requestSeq.current;
     setLoadingAll(true);
     try {
       const perCombo = await Promise.all(
@@ -231,7 +242,7 @@ function App() {
 
       const newDays = perCombo.flatMap((r) => r.days);
       const anyAttempted = perCombo.some((r) => r.attempted > 0);
-      if (anyAttempted) {
+      if (anyAttempted && seq === requestSeq.current) {
         setData((prev) => {
           const byCombo = { ...prev.byCombo };
           for (const { combo, attempted } of perCombo) {
@@ -373,15 +384,23 @@ function App() {
     </div>
   );
 
-  if (loading) return <LoadingState />;
-  if (error) return <ErrorState />;
+  // Full-page skeleton / error only when there is nothing to show yet. Once data
+  // is on screen, a reload (Refresh, or ticking a combo) keeps the page — and the
+  // table's search, filters and scroll position — in place and just marks the
+  // table busy until the new data arrives.
+  if (!data) return loading ? <LoadingState /> : <ErrorState />;
+
+  // The table and banner render what is actually LOADED; the checkboxes show the
+  // selection immediately, and the two agree again when the load finishes.
+  const loadedCombos = data.combos || selectedCombos;
+  const loadedPrimary = data.primary || primaryCombo;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-gray-900 dark:to-indigo-950">
       {/* Enhanced Header */}
       <header className="header-gradient shadow-xl border-b border-white/20 sticky top-0 z-50">
         <div className="max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-y-3 py-3 sm:py-0 sm:h-20">
+          <div className="flex flex-wrap items-center justify-between gap-y-3 py-3 sm:py-2 sm:min-h-20">
             <div className="flex items-center min-w-0">
               <div className="relative shrink-0">
                 <div className="absolute inset-0 bg-blue-600 rounded-xl blur-lg opacity-30"></div>
@@ -396,7 +415,7 @@ function App() {
                 <p className="text-sm sm:text-lg font-semibold text-gray-700 dark:text-gray-200 truncate">Eltwise Performance Tracker</p>
                 <p className="hidden sm:flex text-sm text-gray-500 dark:text-gray-400 items-center">
                   <TrendingUp className="h-4 w-4 mr-1" />
-                  Real-time operation performance monitoring
+                  Nightly device-kernel timings on real hardware
                 </p>
               </div>
             </div>
@@ -468,8 +487,8 @@ function App() {
               "N combos" hint tells the reader the table is showing more. */}
           <OverviewCards
             summaryStats={summaryStats}
-            combo={primaryCombo}
-            comboCount={selectedCombos.length}
+            combo={loadedPrimary}
+            comboCount={loadedCombos.length}
           />
         </section>
 
@@ -486,11 +505,24 @@ function App() {
               <ComboCheckboxes selected={selectedCombos} onChange={setSelectedCombos} />
             </div>
           </div>
-                     <div className="glass-card">
+          {error && (
+            <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-800 dark:text-red-200">
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="flex-1">Couldn&apos;t load the latest data ({error}). Showing what was loaded before.</span>
+              <button type="button" onClick={loadData} className="font-medium underline">Retry</button>
+            </div>
+          )}
+          <div
+            className={`glass-card transition-opacity duration-200 ${loading ? 'opacity-60' : ''}`}
+            aria-busy={loading}
+          >
+            <span className="sr-only" role="status" aria-live="polite">
+              {loading ? 'Loading performance data…' : ''}
+            </span>
              <PerformanceTable
                operations={processedOperations}
                dailyData={data?.daily || []}
-               combos={selectedCombos}
+               combos={loadedCombos}
                comboLabels={COMBO_LABEL}
                loadingAll={loadingAll}
                onLoadAllData={loadAllData}
