@@ -73,7 +73,7 @@ flowchart LR
 | **1–3** Rebase the branch onto tt-metal `main`, dispatch the run, start our monitor | the dispatch box (`~/bin/perf-ci-dispatch.sh`) | the owner's local `gh` login, which never leaves the box |
 | **4** Each hardware job `curl`s `test_eltwise_operations.py` and `perf_measurement_script.py` from this repo's `main` | tt-metal CI | none (public) |
 | **5** Poll the run, download the artifacts, merge them, check provenance | `daily-eltwise-perf.yml`, `mode=monitor` | this repo's `github.token`: reads of a public repo only |
-| **6** Open the data PR, approve it, land it through the merge queue | GitHub App + bot reviewer | `APP_ID`/`APP_PRIVATE_KEY`, `WRITE_ACCESS_PAT` |
+| **6** Open the data PR, land it through the merge queue | `aswincloud-bot` App opens it, `aswincloud-merger` App merges it (exempt from review) | `APP_PRIVATE_KEY`; one-hour merger token from [token-broker](https://github.com/Aswincloud/token-broker) |
 | **7** Serve the SPA and the JSON | Cloudflare Worker (static assets) | none |
 | **8** Email subscribers whose thresholds were crossed | Worker `scheduled` + D1 + Resend | Worker secrets |
 

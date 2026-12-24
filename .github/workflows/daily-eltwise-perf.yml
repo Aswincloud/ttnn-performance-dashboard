@@ -50,6 +50,7 @@ permissions:
   contents: read
   actions: read            # explicit; tt-metal reads are public-repo reads anyway
   issues: write            # GITHUB_TOKEN files/dedupes failure & conflict issues
+  id-token: write          # OIDC for token-broker (merger token, step 6)
 
 env:
   OUR_REPO: Aswincloud/ttnn-performance-dashboard
@@ -511,7 +512,7 @@ jobs:
           done
 
       # 5 + 6. Commit both boards under data/workflow/<hw>/<shape>/ in ONE PR (App
-      #        token), approve (WRITE_ACCESS_PAT), enable squash auto-merge (App).
+      #        token), then enable squash auto-merge (merger App token, step 6).
       - name: Mint App token
         id: app
         if: steps.plan.outputs.ingest == 'true'
@@ -520,11 +521,11 @@ jobs:
           client-id: Iv23li2POXUppWzO63si # aswincloud-bot (App ID 1597322); client IDs are public
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
-      - name: Commit results + open auto-merging PR
+      - name: Commit results + open PR
+        id: pr
         if: steps.plan.outputs.ingest == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}          # bot authors the PR
-          APPROVE_TOKEN: ${{ secrets.WRITE_ACCESS_PAT }}     # different identity approves
           GUARD_DATE: ${{ steps.guard.outputs.date }}       # monitor-mode date (today IST)
           MODE: ${{ steps.mode.outputs.mode }}
         run: |
@@ -591,17 +592,33 @@ jobs:
             --title "data(workflow): eltwise perf results ${DATE} (N150 + P100a, 2 dtypes x 2 shapes)" \
             --body "${ORIGIN} tt-metal eltwise perf run — one build; N150 and P100a (Blackhole), each at 2 dtypes (bfloat16, float32) x 2 shapes (32x32, 256x256); ${SHARD_TOTAL} shard(s) per combo. Data-only, isolated under \`data/workflow/{bf16,fp32}/{32x32,256x256}/\` and \`data/workflow/p100a/{bf16,fp32}/{32x32,256x256}/\`; does not touch \`data/index.json\`.")
           echo "Opened $PR_URL"
+          echo "url=$PR_URL" >> "$GITHUB_OUTPUT"
 
-          # The membership-gated auto-approve workflow won't fire for a bot
-          # author, so approve inline with a different write identity
-          # (WRITE_ACCESS_PAT = Aswincloud-Bot, a codeowners-bypass member).
-          GH_TOKEN="$APPROVE_TOKEN" gh pr review "$PR_URL" -R "$OUR_REPO" --approve \
-            --body "Auto-approving daily perf data PR (generated, isolated under data/workflow/)."
-
+      # 6. Land the PR without an approval: the aswincloud-merger App is exempt
+      #    from the code-owner review rule (as for Dependabot PRs), and every
+      #    other rule and the merge queue still apply. token-broker issues the
+      #    one-hour token only to this file on main, for workflow_dispatch, for
+      #    this repo (rule "perf-data-merge"). No PAT.
+      - name: Enable auto-merge (merger App token from token-broker)
+        if: steps.pr.outputs.url != ''
+        env:
+          PR_URL: ${{ steps.pr.outputs.url }}
+        run: |
+          set -euo pipefail
+          echo "FAIL_KIND=pr-merge-failed" >> "$GITHUB_ENV"
+          echo "FAIL_DETAIL=Data PR ${PR_URL} is open but auto-merge could not be enabled; merge it by hand." >> "$GITHUB_ENV"
+          oidc=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://token-broker.aswincloud.com" | jq -r .value)
+          body=$(jq -cn --arg r "${OUR_REPO#*/}" '{repositories:[$r], permissions:{contents:"write", pull_requests:"write"}}')
+          tok=$(curl -sSf --retry 3 -X POST https://token-broker.aswincloud.com/token \
+            -H "Authorization: Bearer $oidc" -H 'Content-Type: application/json' -d "$body" | jq -r .token)
+          [ -n "$tok" ] && [ "$tok" != null ]
+          echo "::add-mask::$tok"
           # No --delete-branch: the repo uses a merge queue, which rejects that
           # flag ("Cannot use --delete-branch when merge queue enabled") and
           # deletes the head branch itself on merge.
-          gh pr merge "$PR_URL" -R "$OUR_REPO" --squash --auto
+          GH_TOKEN="$tok" gh pr merge "$PR_URL" -R "$OUR_REPO" --squash --auto
+          { echo "FAIL_KIND="; echo "FAIL_DETAIL="; } >> "$GITHUB_ENV"
           echo "✅ Auto-merge enabled; merge queue will land it once checks pass."
 
       # 6b. Auto-close. Close an open pipeline issue only when EVERY combo has a
@@ -656,6 +673,8 @@ jobs:
             const kind = process.env.FAIL_KIND || (cancelled ? 'cancelled' : 'pipeline-failure');
             const kindLabel = `ttnn-perf/${kind}`;
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            // What went wrong and what to do about it, when a step recorded it.
+            const failDetail = process.env.FAIL_DETAIL ? `\n\n${process.env.FAIL_DETAIL}` : '';
             const open = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo,
               state: 'open', labels: kindLabel,
@@ -664,7 +683,7 @@ jobs:
               await github.rest.issues.createComment({
                 owner: context.repo.owner, repo: context.repo.repo,
                 issue_number: open.data[0].number,
-                body: `Recurred ${new Date().toISOString()} — ${runUrl}`,
+                body: `Recurred ${new Date().toISOString()} — ${runUrl}${failDetail}`,
               });
               core.info(`Commented on existing issue #${open.data[0].number}`);
             } else {
@@ -678,7 +697,7 @@ jobs:
                 title: `Daily eltwise perf pipeline ${cancelled ? 'cancelled' : 'failed'}: ${kind}`,
                 labels: ['ttnn-perf-pipeline', kindLabel, 'automated'],
                 assignees: ['Aswinmcw'],
-                body: `${detail}\n\nRun: ${runUrl}`,
+                body: `${detail}${failDetail}\n\nRun: ${runUrl}`,
               });
               core.info('Opened new failure issue.');
             }
@@ -727,6 +746,7 @@ jobs:
             merge-failed)       REASON="Shard merge produced no results JSON." ;;
             resolve-run-not-found)       REASON="No tt-metal run to ingest: monitor got a missing/foreign run_id, or recover found no successful run." ;;
             recover-run-not-successful)  REASON="Recover: the supplied tt-metal run is not completed/successful." ;;
+            pr-merge-failed)    REASON="The data PR was opened but auto-merge could not be enabled (token-broker or merger App)." ;;
             stale-data)         REASON="Freshness check: some combos have no result from the last 24h. Check the box log (~/perf-ci-dispatch.log) and the last monitor run." ;;
             cancelled)          REASON="Run was cancelled (hosted-runner shutdown or manual)."
                                 CANCEL_HINT="The dispatched tt-metal run may have finished OK — re-run with *mode=recover* to ingest it." ;;
