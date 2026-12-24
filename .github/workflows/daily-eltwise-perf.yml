@@ -673,6 +673,8 @@ jobs:
             const kind = process.env.FAIL_KIND || (cancelled ? 'cancelled' : 'pipeline-failure');
             const kindLabel = `ttnn-perf/${kind}`;
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            // What went wrong and what to do about it, when a step recorded it.
+            const failDetail = process.env.FAIL_DETAIL ? `\n\n${process.env.FAIL_DETAIL}` : '';
             const open = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo,
               state: 'open', labels: kindLabel,
@@ -681,7 +683,7 @@ jobs:
               await github.rest.issues.createComment({
                 owner: context.repo.owner, repo: context.repo.repo,
                 issue_number: open.data[0].number,
-                body: `Recurred ${new Date().toISOString()} — ${runUrl}`,
+                body: `Recurred ${new Date().toISOString()} — ${runUrl}${failDetail}`,
               });
               core.info(`Commented on existing issue #${open.data[0].number}`);
             } else {
@@ -695,7 +697,7 @@ jobs:
                 title: `Daily eltwise perf pipeline ${cancelled ? 'cancelled' : 'failed'}: ${kind}`,
                 labels: ['ttnn-perf-pipeline', kindLabel, 'automated'],
                 assignees: ['Aswinmcw'],
-                body: `${detail}\n\nRun: ${runUrl}`,
+                body: `${detail}${failDetail}\n\nRun: ${runUrl}`,
               });
               core.info('Opened new failure issue.');
             }
