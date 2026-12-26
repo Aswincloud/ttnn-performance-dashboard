@@ -12,6 +12,11 @@ import {
   listAllSubscribers,
   deleteByEmail,
   updateThresholdsByEmail,
+  getMeta,
+  setMeta,
+  deleteMeta,
+  emailHash,
+  pruneMetaBefore,
 } from './db.js';
 import { sendEmail, confirmationEmail, adminNotificationEmail } from './email.js';
 import { runAlerts } from './alerts.js';
@@ -155,7 +160,16 @@ const htmlPage = (title, message, siteUrl, action = null) =>
   );
 
 const SUBSCRIBE_OK_MESSAGE =
-  'Check your email: click the link we just sent to confirm your alert settings.';
+  'Check your email: click the link we sent to confirm your alert settings. ' +
+  'If nothing arrives, wait ten minutes before asking again.';
+
+// At most one confirmation email per address per window. The per-IP limit
+// alone lets anyone who rotates (or just keeps using) an IP make this Worker
+// mail a third party's inbox over and over. The stamp is cleared when the link
+// is used, so the owner of an address can change thresholds again right away.
+const CONFIRM_COOLDOWN_MS = 10 * 60 * 1000;
+const CONFIRM_SENT_PREFIX = 'confirm_sent:';
+const confirmSentKey = async (email) => CONFIRM_SENT_PREFIX + (await emailHash(email));
 
 async function handleSubscribe(request, env, ctx) {
   // Per-IP rate limit (5 / 60s). CF-Connecting-IP is set at the edge and is not
@@ -174,6 +188,14 @@ async function handleSubscribe(request, env, ctx) {
 
   const v = validateSubscription(body);
   if (!v.ok) return json({ error: v.error }, 400);
+
+  // Recently mailed this address: change nothing and send nothing, with the
+  // same response as always (it must not reveal anything about the address).
+  const sentKey = await confirmSentKey(v.value.email);
+  const lastSent = Date.parse((await getMeta(env.DB, sentKey)) || '');
+  if (Number.isFinite(lastSent) && Date.now() - lastSent < CONFIRM_COOLDOWN_MS) {
+    return json({ ok: true, message: SUBSCRIBE_OK_MESSAGE });
+  }
 
   const { confirmToken, alreadyConfirmed } = await upsertSubscriber(env.DB, v.value);
 
@@ -199,6 +221,8 @@ async function handleSubscribe(request, env, ctx) {
     console.error(`confirmation send failed: ${res.status} ${res.body}`);
     return json({ error: 'Could not send confirmation email. Try again later.' }, 502);
   }
+  // Stamped only after a successful send, so a failed attempt can be retried.
+  await setMeta(env.DB, sentKey, new Date().toISOString());
 
   // Heads-up to the admin that a signup was started but not yet confirmed.
   // Gated behind the rate limit above, so a single IP can trigger at most
@@ -275,6 +299,8 @@ async function handleConfirm(request, url, env, ctx) {
 
   const subscriber = await confirmByToken(env.DB, token, newThresholds);
   if (!subscriber) return expired();
+  // The owner has the mailbox: let them request another change straight away.
+  await deleteMeta(env.DB, await confirmSentKey(subscriber.email));
 
   if (subscriber.updated) {
     return htmlPage(
@@ -444,6 +470,14 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
+    // Housekeeping: confirmation-email stamps only matter for ten minutes.
+    ctx.waitUntil(
+      pruneMetaBefore(
+        env.DB,
+        CONFIRM_SENT_PREFIX,
+        new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+      ).catch((err) => console.error('stamp cleanup failed:', err && err.message ? err.message : err))
+    );
     ctx.waitUntil(
       runAlerts(env)
         .then((summary) => console.log('alert run:', JSON.stringify(summary)))

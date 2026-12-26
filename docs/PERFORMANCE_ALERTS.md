@@ -67,6 +67,14 @@ next cron retries, and `alert_delivered` in `meta` remembers (as a hash, not an
 address) who already received which measurement, so the retry emails only the
 subscribers who got nothing. The record is removed once a run completes cleanly.
 
+### Confirmation email limits
+
+`/api/subscribe` is limited to 5 requests per minute per IP, and to one
+confirmation email per address per ten minutes regardless of who asks (a
+`confirm_sent:<hash>` row in `meta`, cleared when the link is used and pruned
+by the daily run). A request inside that window gets the usual response and
+changes nothing.
+
 ## Components
 
 | Piece | File | Role |

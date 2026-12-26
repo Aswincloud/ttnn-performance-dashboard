@@ -195,6 +195,27 @@ export async function getMeta(db, key) {
   return row ? row.value : null;
 }
 
+// Stable, non-reversible id for an address, for bookkeeping rows in `meta`
+// (so that table never holds a second copy of anyone's email).
+export async function emailHash(email) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email));
+  return [...new Uint8Array(digest)]
+    .slice(0, 12)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+// Delete the `meta` rows whose key starts with `prefix` and whose value (an ISO
+// timestamp) is older than `beforeIso`. The prefix is matched as a key range
+// rather than with LIKE, so `_` in a prefix is not treated as a wildcard.
+export async function pruneMetaBefore(db, prefix, beforeIso) {
+  const end = prefix.slice(0, -1) + String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1);
+  await db
+    .prepare('DELETE FROM meta WHERE key >= ? AND key < ? AND value < ?')
+    .bind(prefix, end, beforeIso)
+    .run();
+}
+
 export async function deleteMeta(db, key) {
   await db.prepare('DELETE FROM meta WHERE key = ?').bind(key).run();
 }

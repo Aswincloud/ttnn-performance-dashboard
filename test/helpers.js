@@ -89,6 +89,13 @@ export class FakeD1 {
       this.meta.set(a[0], a[1]);
       return { rows: [], changes: 1 };
     }
+    if (q === 'DELETE FROM meta WHERE key >= ? AND key < ? AND value < ?') {
+      let changes = 0;
+      for (const [key, value] of [...this.meta]) {
+        if (key >= a[0] && key < a[1] && value < a[2]) changes += this.meta.delete(key) ? 1 : 0;
+      }
+      return { rows: [], changes };
+    }
     if (q === 'DELETE FROM meta WHERE key = ?') {
       return { rows: [], changes: this.meta.delete(a[0]) ? 1 : 0 };
     }

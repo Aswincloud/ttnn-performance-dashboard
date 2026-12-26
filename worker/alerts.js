@@ -3,7 +3,7 @@
 // send each confirmed subscriber ONE tailored email containing only the ops
 // that crossed their own improvement / degradation thresholds.
 
-import { listConfirmed, getMeta, setMeta, deleteMeta } from './db.js';
+import { listConfirmed, getMeta, setMeta, deleteMeta, emailHash } from './db.js';
 import { sendEmail, alertEmail } from './email.js';
 
 // Written nightly by generate_workflow_index.py; the same file the dashboard
@@ -95,13 +95,6 @@ export function opsForSubscriber(changes, sub) {
     }
   }
   return out;
-}
-
-// Stable, non-reversible id for a recipient in the delivered record, so the
-// meta table never holds a second copy of anyone's address.
-async function recipientId(email) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email));
-  return [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 async function loadDelivered(db) {
@@ -197,7 +190,7 @@ export async function runAlerts(env, { sleep = defaultSleep } = {}) {
   }
 
   for (const sub of subscribers) {
-    const id = await recipientId(sub.email);
+    const id = await emailHash(sub.email);
     const matching = groups
       .map((g) => ({ group: g, label: g.label, meta: g.meta, ops: opsForSubscriber(g.changes, sub) }))
       .filter((g) => g.ops.length > 0);
