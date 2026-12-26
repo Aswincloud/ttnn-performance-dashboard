@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback, Suspense, lazy } from 'react';
 import { Search, ChevronUp, ChevronDown, Filter, BarChart3, TrendingUp, TrendingDown, Minus, Eye, EyeOff, Loader2, Download, X } from 'lucide-react';
 import { getOperationCategory } from '../utils/operationCategory.js';
-import { toCsv, resolveSortConfig, buildChartRows, maxSeriesPoints } from '../utils/tableUtils.js';
+import { toCsv, resolveSortConfig, buildChartRows, maxSeriesPoints, latestDayChanges } from '../utils/tableUtils.js';
 import { useDialogFocus } from '../utils/useDialogFocus.js';
 
 // Recharts is heavy (~110KB gzipped) and only needed when the user opens the
@@ -529,37 +529,29 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
 
   // Latest-day callout: top regressions and improvements vs the day before,
   // based on ALL loaded data (not user filters). Returns null if there is no
-  // prior day to compare against or no change crosses the 5% threshold.
+  // prior day to compare against. With no change over the 5% threshold the
+  // strip still renders and says so — "nothing moved" is an answer too.
   const latestDayDelta = useMemo(() => {
     if (allDateColumns.length < 2 || processedData.length === 0) return null;
 
     const latestDate = allDateColumns[allDateColumns.length - 1].date;
     const prevDate = allDateColumns[allDateColumns.length - 2].date;
     const THRESHOLD = 5;
+    const top = activeCombos.length > 1 ? 5 : 3; // a few more names when several combos share the strip
 
-    const changes = [];
-    for (const op of processedData) {
-      const latest = op.dailyPerformance[latestDate]?.duration_ns;
-      const prev = op.dailyPerformance[prevDate]?.duration_ns;
-      if (!latest || !prev) continue;
-      const pct = ((latest - prev) / prev) * 100;
-      if (Math.abs(pct) >= THRESHOLD) changes.push({ name: op.operation_name, pct });
-    }
-
-    if (changes.length === 0) return null;
-
-    const regressions = changes.filter(c => c.pct > 0).sort((a, b) => b.pct - a.pct);
-    const improvements = changes.filter(c => c.pct < 0).sort((a, b) => a.pct - b.pct);
+    // Every compared combo, not just the first: a regression on the second
+    // board is as much "last night's news" as one on the first.
+    const { regressions, improvements } = latestDayChanges(processedData, latestDate, prevDate, THRESHOLD);
 
     return {
       latestDate,
       threshold: THRESHOLD,
       regressionCount: regressions.length,
       improvementCount: improvements.length,
-      topRegressions: regressions.slice(0, 3),
-      topImprovements: improvements.slice(0, 3),
+      topRegressions: regressions.slice(0, top),
+      topImprovements: improvements.slice(0, top),
     };
-  }, [processedData, allDateColumns]);
+  }, [processedData, allDateColumns, activeCombos]);
 
   // Filtered date columns (respects date range filter)
   const dateColumns = useMemo(() => {
@@ -921,10 +913,15 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
           <div className="px-4 py-2 bg-gray-50 dark:bg-slate-900/60 border-b border-gray-200 dark:border-slate-700 flex items-center justify-between gap-2">
             <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
               Latest day · {formatCompactDate(latestDayDelta.latestDate)}
-              {isMulti && <span className="normal-case font-medium text-gray-500 dark:text-gray-400"> · {primaryLabel}</span>}
+              {isMulti && <span className="normal-case font-medium text-gray-500 dark:text-gray-400"> · {activeCombos.length} combos</span>}
             </div>
             <div className="text-xs text-gray-500 dark:text-gray-400">vs. previous day · ≥{latestDayDelta.threshold}% change</div>
           </div>
+          {latestDayDelta.regressionCount + latestDayDelta.improvementCount === 0 && (
+            <p className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
+              No operation changed by {latestDayDelta.threshold}% or more.
+            </p>
+          )}
           <div className="flex flex-col sm:flex-row">
             {latestDayDelta.topRegressions.length > 0 && (
               <div className={`flex-1 px-4 py-3 bg-red-50/40 dark:bg-red-950/30 ${latestDayDelta.topImprovements.length > 0 ? 'border-b sm:border-b-0 sm:border-r border-red-100 dark:border-slate-700' : ''}`}>
@@ -935,15 +932,16 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
                   {latestDayDelta.topRegressions.map(r => (
                     <button
-                      key={r.name}
+                      key={`${r.name}|${r.combo}`}
                       onClick={() => {
                         const op = processedData.find(o => o.operation_name === r.name);
-                        if (op) setChartModalOp({ ...op, activeCombo: activeCombos[0] });
+                        if (op) setChartModalOp({ ...op, activeCombo: r.combo });
                       }}
                       className="font-mono text-red-700 dark:text-red-300 hover:text-red-900 dark:hover:text-red-200 hover:underline cursor-pointer"
                       title="Open trend chart"
                     >
                       {r.name} <span className="text-red-600 dark:text-red-400">+{r.pct.toFixed(1)}%</span>
+                      {isMulti && <span className="ml-1 font-sans text-xs text-gray-600 dark:text-gray-300">{comboLabels[r.combo] || r.combo}</span>}
                     </button>
                   ))}
                   {latestDayDelta.regressionCount > latestDayDelta.topRegressions.length && (
@@ -963,15 +961,16 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
                   {latestDayDelta.topImprovements.map(i => (
                     <button
-                      key={i.name}
+                      key={`${i.name}|${i.combo}`}
                       onClick={() => {
                         const op = processedData.find(o => o.operation_name === i.name);
-                        if (op) setChartModalOp({ ...op, activeCombo: activeCombos[0] });
+                        if (op) setChartModalOp({ ...op, activeCombo: i.combo });
                       }}
                       className="font-mono text-green-700 dark:text-green-300 hover:text-green-900 dark:hover:text-green-200 hover:underline cursor-pointer"
                       title="Open trend chart"
                     >
                       {i.name} <span className="text-green-700 dark:text-green-400">{i.pct.toFixed(1)}%</span>
+                      {isMulti && <span className="ml-1 font-sans text-xs text-gray-600 dark:text-gray-300">{comboLabels[i.combo] || i.combo}</span>}
                     </button>
                   ))}
                   {latestDayDelta.improvementCount > latestDayDelta.topImprovements.length && (

@@ -112,3 +112,44 @@ test('calculateSummaryStats exposes the tests that produced no timing', async ()
   // Older result files have no failed_test_names at all.
   assert.deepEqual(calculateSummaryStats(latest({})).failedTestNames, []);
 });
+
+test('latestDayChanges reports every compared combo, biggest change first', async () => {
+  const { latestDayChanges } = await import('../src/utils/tableUtils.js');
+  const day = (prev, latest) => ({
+    '2026-12-26': prev == null ? null : { duration_ns: prev },
+    '2026-12-27': latest == null ? null : { duration_ns: latest },
+  });
+  const ops = [
+    {
+      operation_name: 'add',
+      series: [
+        { combo: 'bf16_32x32', dailyPerformance: day(1000, 1020) }, // +2%: below threshold
+        { combo: 'p100a_bf16_32x32', dailyPerformance: day(1000, 1300) }, // +30% on the second combo only
+      ],
+    },
+    {
+      operation_name: 'exp',
+      series: [
+        { combo: 'bf16_32x32', dailyPerformance: day(1000, 900) }, // -10%
+        { combo: 'p100a_bf16_32x32', dailyPerformance: day(1000, 1050) }, // +5%: inclusive
+      ],
+    },
+    {
+      operation_name: 'gone',
+      series: [
+        { combo: 'bf16_32x32', dailyPerformance: day(1000, null) }, // no timing today
+        { combo: 'p100a_bf16_32x32', dailyPerformance: day(0, 500) }, // zero baseline
+      ],
+    },
+  ];
+  const { regressions, improvements } = latestDayChanges(ops, '2026-12-27', '2026-12-26', 5);
+  assert.deepEqual(
+    regressions.map((c) => [c.name, c.combo, Math.round(c.pct)]),
+    [
+      ['add', 'p100a_bf16_32x32', 30],
+      ['exp', 'p100a_bf16_32x32', 5],
+    ]
+  );
+  assert.deepEqual(improvements.map((c) => [c.name, c.combo, Math.round(c.pct)]), [['exp', 'bf16_32x32', -10]]);
+  assert.deepEqual(latestDayChanges(ops, '2026-12-27', '2026-12-26', 50), { regressions: [], improvements: [] });
+});

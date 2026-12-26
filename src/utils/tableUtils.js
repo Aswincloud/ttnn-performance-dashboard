@@ -80,3 +80,27 @@ export function maxSeriesPoints(rows, series) {
   }
   return max;
 }
+
+// Day-over-day changes of at least `threshold` percent between two dates, for
+// EVERY compared combo — "did anything get slower last night?" must not depend
+// on which combo happens to be listed first.
+//   operations: [{ operation_name, series: [{ combo, dailyPerformance }] }]
+// Returns { regressions, improvements }, each [{ name, combo, pct }] sorted
+// biggest change first. Pairs with a missing or zero timing are skipped.
+export function latestDayChanges(operations, latestDate, prevDate, threshold) {
+  const regressions = [];
+  const improvements = [];
+  for (const op of operations) {
+    for (const s of op.series || []) {
+      const latest = s.dailyPerformance?.[latestDate]?.duration_ns;
+      const prev = s.dailyPerformance?.[prevDate]?.duration_ns;
+      if (!latest || !prev) continue;
+      const pct = ((latest - prev) / prev) * 100;
+      if (Math.abs(pct) < threshold) continue;
+      (pct > 0 ? regressions : improvements).push({ name: op.operation_name, combo: s.combo, pct });
+    }
+  }
+  regressions.sort((a, b) => b.pct - a.pct);
+  improvements.sort((a, b) => a.pct - b.pct);
+  return { regressions, improvements };
+}

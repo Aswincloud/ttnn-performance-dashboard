@@ -136,6 +136,9 @@ test('trend dialog overlays every compared combo and manages focus', async ({ pa
   await expect(opener).toBeVisible({ timeout: 15_000 });
   await opener.click();
 
+  // The latest-day strip speaks for both combos, not just the first.
+  await expect(page.getByText(/Latest day · .* · 2 combos/)).toBeVisible();
+
   const dialog = page.getByRole('dialog', { name: /performance trend/ });
   await expect(dialog).toBeVisible();
   await expect(dialog).toBeFocused();
