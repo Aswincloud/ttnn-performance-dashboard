@@ -31,6 +31,11 @@ async function loadDailyFiles(base, files, limit) {
         const response = await fetch(`${base}${file.path}`);
         if (!response.ok) throw new Error(`${response.status} loading ${file.path}`);
         const data = await response.json();
+        // The table reads metadata.measurement_date and results[] of every
+        // day; skip a truncated or foreign file rather than crash the render.
+        if (!data?.metadata?.measurement_date || !Array.isArray(data.results)) {
+          throw new Error(`unexpected shape in ${file.path}`);
+        }
         return { ...data, filename: file.filename, date: file.measurement_date };
       } catch (error) {
         console.error(`Error loading ${file.filename}:`, error);

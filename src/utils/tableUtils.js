@@ -1,0 +1,82 @@
+// Pure helpers for the performance table: no React, no DOM, no Vite globals, so
+// they are unit-tested under plain `node --test` (see test/tableUtils.test.js).
+
+// Run `fn` over `items` with at most `limit` calls in flight, preserving order.
+// "Load all older runs" can mean 1,000+ JSON files; firing them all at once
+// stalls the tab and the connection, so they go through this pool instead.
+export async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i], i);
+    }
+  };
+  const workers = Math.max(1, Math.min(limit, items.length));
+  await Promise.all(Array.from({ length: workers }, worker));
+  return results;
+}
+
+// One CSV field, quoted, with embedded quotes doubled (RFC 4180).
+const csvField = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+
+// Build a CSV document. Every field is quoted, so commas, quotes and line breaks
+// in a value cannot shift columns. Starts with a UTF-8 byte-order mark: without
+// it Excel reads the file as Latin-1 and shows the "μs" unit as "Î¼s".
+export function toCsv(headers, rows) {
+  const lines = [headers, ...rows].map((row) => row.map(csvField).join(','));
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
+
+// The column the table is really sorted by. The sort key is persisted across
+// visits, and a date column that was sorted on last week may no longer be among
+// the loaded days (or may be filtered out). Sorting on a column that is not
+// there silently leaves the rows in arbitrary order with no header marked, so
+// fall back to the operation name.
+export function resolveSortConfig(sortConfig, availableDates) {
+  const fallback = { key: 'operation_name', direction: 'asc' };
+  if (!sortConfig || typeof sortConfig !== 'object' || typeof sortConfig.key !== 'string') {
+    return fallback;
+  }
+  const direction = sortConfig.direction === 'desc' ? 'desc' : 'asc';
+  if (sortConfig.key === 'operation_name') return { key: 'operation_name', direction };
+  return availableDates.includes(sortConfig.key) ? { key: sortConfig.key, direction } : fallback;
+}
+
+// Rows for a trend chart with one line per series (= one per compared combo).
+//   dateColumns: [{ date, commitId }]
+//   series:      [{ key, dailyPerformance: { [date]: { duration_ns } | null } }]
+//   convert:     (ns) => number in the display unit
+// Returns [{ date, commitId, [series.key]: number|null }], skipping days on which
+// no series has a value. A series missing on a day gets null (the chart bridges
+// the gap) rather than 0, which would draw a false drop to the axis.
+export function buildChartRows(dateColumns, series, convert) {
+  const rows = [];
+  for (const col of dateColumns) {
+    const row = { date: col.date, commitId: col.commitId };
+    let any = false;
+    for (const s of series) {
+      const ns = s.dailyPerformance?.[col.date]?.duration_ns;
+      if (typeof ns === 'number' && Number.isFinite(ns) && ns > 0) {
+        row[s.key] = convert(ns);
+        any = true;
+      } else {
+        row[s.key] = null;
+      }
+    }
+    if (any) rows.push(row);
+  }
+  return rows;
+}
+
+// Most data points any single series has in `rows` (a line needs two).
+export function maxSeriesPoints(rows, series) {
+  let max = 0;
+  for (const s of series) {
+    let n = 0;
+    for (const row of rows) if (row[s.key] != null) n += 1;
+    if (n > max) max = n;
+  }
+  return max;
+}

@@ -11,6 +11,10 @@ import {
   processOperationData,
   calculateSummaryStats,
 } from './utils/dataLoader';
+import { mapLimit } from './utils/tableUtils';
+
+// Parallel downloads per combo while loading the full history.
+const LOAD_ALL_CONCURRENCY = 12;
 
 // The eight combos, in a FIXED order. This order drives the
 // checkbox order and — since selected combos keep this order — the sub-row order
@@ -221,18 +225,24 @@ function App() {
         Object.entries(data.byCombo).map(async ([combo, info]) => {
           const remaining = (info.files || []).slice(info.currentlyLoaded, info.totalAvailable);
           if (!remaining.length) return { combo, days: [], attempted: 0 };
-          const days = await Promise.all(
-            remaining.map(async (file) => {
-              try {
-                const response = await fetch(`${import.meta.env.BASE_URL}${file.path}`);
-                const fileData = await response.json();
-                return { ...fileData, filename: file.filename, date: file.measurement_date, __combo: combo };
-              } catch (error) {
-                console.error(`Error loading ${file.filename}:`, error);
-                return null;
+          // A bounded pool per combo: the full history is 1,000+ files, and
+          // requesting them all in the same tick stalls the tab.
+          const days = await mapLimit(remaining, LOAD_ALL_CONCURRENCY, async (file) => {
+            try {
+              const response = await fetch(`${import.meta.env.BASE_URL}${file.path}`);
+              if (!response.ok) throw new Error(`HTTP ${response.status}`);
+              const fileData = await response.json();
+              // Same shape check the table relies on; a truncated or foreign
+              // file is skipped instead of crashing the render.
+              if (!fileData?.metadata?.measurement_date || !Array.isArray(fileData.results)) {
+                throw new Error('unexpected file shape');
               }
-            })
-          );
+              return { ...fileData, filename: file.filename, date: file.measurement_date, __combo: combo };
+            } catch (error) {
+              console.error(`Error loading ${file.filename}:`, error);
+              return null;
+            }
+          });
           // Advance the cursor by files ATTEMPTED, not just parsed — otherwise a
           // permanently-bad file would sit at `currentlyLoaded` and get re-fetched
           // (duplicates) or retried forever on the next "Load all".

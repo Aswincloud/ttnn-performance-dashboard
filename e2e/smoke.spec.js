@@ -109,3 +109,72 @@ test('column headers sort from the keyboard and keep focus', async ({ page }) =>
   await expect(header).not.toHaveAttribute('aria-sort', first);
   await expect(header).toBeFocused();
 });
+
+// Seed the persisted "Compare" selection before the app boots.
+const withCombos = (page, combos) =>
+  page.addInitScript((value) => {
+    localStorage.setItem('ttnn-dash:v1:combos', value);
+  }, JSON.stringify(combos));
+
+test.describe('phone, two combos compared', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('each sub-row names its combo', async ({ page }) => {
+    await withCombos(page, ['bf16_32x32', 'p100a_bf16_32x32']);
+    await page.goto('/');
+    await expect(page.getByRole('columnheader', { name: 'Config' })).toBeVisible({ timeout: 15_000 });
+    const firstRows = page.locator('tbody tr');
+    await expect(firstRows.nth(0).getByText('N150 · bf16 · 32²')).toBeVisible();
+    await expect(firstRows.nth(1).getByText('P100a · bf16 · 32²')).toBeVisible();
+  });
+});
+
+test('trend dialog overlays every compared combo and manages focus', async ({ page }) => {
+  await withCombos(page, ['bf16_32x32', 'p100a_bf16_32x32']);
+  await page.goto('/');
+  const opener = page.locator('tbody td[role="button"]').nth(1); // first op, P100a sub-row
+  await expect(opener).toBeVisible({ timeout: 15_000 });
+  await opener.click();
+
+  const dialog = page.getByRole('dialog', { name: /performance trend/ });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toBeFocused();
+  const legend = dialog.getByRole('list', { name: 'Chart legend' });
+  await expect(legend.getByRole('listitem')).toHaveText(['N150 · bf16 · 32²', 'P100a · bf16 · 32²']);
+  await expect(dialog.locator('.recharts-line')).toHaveCount(2);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test('charts view only mounts the charts near the viewport', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('thead th').first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Charts', exact: true }).click();
+  const charts = page.locator('.recharts-surface');
+  await expect(charts.first()).toBeVisible();
+  const cards = await page.locator('h3').count();
+  expect(cards).toBeGreaterThan(50); // one card per operation…
+  const mounted = await charts.count();
+  expect(mounted).toBeLessThan(20); // …but only a screenful of real charts
+
+  await page.locator('h3').nth(40).scrollIntoViewIfNeeded();
+  await expect.poll(() => charts.count()).toBeGreaterThan(mounted);
+});
+
+test('a persisted sort on a day that is no longer shown falls back to the name', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'ttnn-dash:v1:sortConfig',
+      JSON.stringify({ key: '2020-01-01', direction: 'desc' })
+    );
+  });
+  await page.goto('/');
+  const header = page.getByRole('columnheader', { name: 'Operation' });
+  await expect(header).toBeVisible({ timeout: 15_000 });
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
+  const names = await page.locator('tbody tr td:first-child span.truncate').allTextContents();
+  expect(names.length).toBeGreaterThan(10);
+  expect(names).toEqual([...names].sort());
+});

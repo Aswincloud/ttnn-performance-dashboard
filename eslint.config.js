@@ -76,6 +76,17 @@ export default [
     },
   },
 
+  // Playwright specs run in Node, but callbacks handed to addInitScript /
+  // evaluate execute in the page, so both sets of globals are legitimate.
+  {
+    files: ['e2e/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
+
   // Build tooling at the repo root runs in Node.
   {
     files: ['*.config.js'],
