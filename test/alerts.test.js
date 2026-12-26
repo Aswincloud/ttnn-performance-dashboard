@@ -219,7 +219,9 @@ test('runAlerts: after a partly failed run, the retry only emails those who got 
     // Nothing is marked as processed, but the delivery is remembered — without
     // storing the address itself.
     assert.deepEqual([...env.DB.meta.keys()], ['alert_delivered']);
-    assert.ok(!env.DB.meta.get('alert_delivered').includes('example.com'));
+    const ids = Object.values(JSON.parse(env.DB.meta.get('alert_delivered'))).flat();
+    assert.ok(ids.length > 0);
+    for (const id of ids) assert.match(id, /^[0-9a-f]{24}$/);
 
     outage = false;
     const second = await runAlerts(env, { sleep: noSleep });
