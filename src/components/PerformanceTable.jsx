@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback, Suspense, lazy } from 'react';
 import { Search, ChevronUp, ChevronDown, Filter, BarChart3, TrendingUp, TrendingDown, Minus, Eye, EyeOff, Loader2, Download, X } from 'lucide-react';
-import { operationsCatalog } from '../utils/operationsCatalog.js';
+import { getOperationCategory } from '../utils/operationCategory.js';
 import { toCsv, resolveSortConfig, buildChartRows, maxSeriesPoints } from '../utils/tableUtils.js';
 import { useDialogFocus } from '../utils/useDialogFocus.js';
 
@@ -374,51 +374,6 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
     if (changePercent <= 25) return 'bg-red-200 text-red-900';           // 20-25% degradation
     return 'bg-red-300 text-red-900';                                    // >25% degradation
    };
-
-  const getOperationCategory = (operationName) => {
-    const name = operationName.toLowerCase();
-    const categories = operationsCatalog.categories;
-    
-    // Check Backward operations first (most specific)
-    if (categories.backward.subcategories.unary_backward.operations.includes(name)) return 'Unary Backward';
-    if (categories.backward.subcategories.binary_backward.operations.includes(name)) return 'Binary Backward';
-    if (categories.backward.subcategories.ternary_backward.operations.includes(name)) return 'Ternary Backward';
-    if (categories.backward.subcategories.reduction_backward.operations.includes(name)) return 'Reduction Backward';
-    
-    // Check Complex operations
-    for (const subcat of Object.values(categories.complex.subcategories)) {
-      if (subcat.operations.includes(name)) return 'Complex';
-    }
-    
-    // Check Reduction operations
-    if (categories.reduction.operations.includes(name)) return 'Reduction';
-    
-    // Check Ternary operations
-    if (categories.ternary.operations.includes(name)) return 'Ternary';
-    
-    // Check Binary operations with more granular categories
-    if (categories.binary.subcategories.arithmetic.operations.includes(name)) return 'Binary Arithmetic';
-    if (categories.binary.subcategories.arithmetic_inplace.operations.includes(name)) return 'Binary Inplace';
-    if (categories.binary.subcategories.comparison.operations.includes(name)) return 'Binary Comparison';
-    if (categories.binary.subcategories.comparison_inplace.operations.includes(name)) return 'Binary Inplace';
-    if (categories.binary.subcategories.logical.operations.includes(name)) return 'Binary Logical';
-    if (categories.binary.subcategories.logical_inplace.operations.includes(name)) return 'Binary Inplace';
-    if (categories.binary.subcategories.bitwise.operations.includes(name)) return 'Binary Logical';
-    if (categories.binary.subcategories.mathematical.operations.includes(name)) return 'Binary Arithmetic';
-    if (categories.binary.subcategories.mathematical_inplace.operations.includes(name)) return 'Binary Inplace';
-    if (categories.binary.subcategories.advanced.operations.includes(name)) return 'Binary Arithmetic';
-    
-    // Check Unary operations
-    if (categories.unary.subcategories.unary_inplace.operations.includes(name)) return 'Unary Inplace';
-    
-    // Check other unary subcategories
-    for (const subcat of Object.values(categories.unary.subcategories)) {
-      if (subcat.operations.includes(name)) return 'Unary';
-    }
-    
-    // Default to Unary if not found
-    return 'Unary';
-  };
 
     const getCategoryColor = (category) => {
     const colors = {
