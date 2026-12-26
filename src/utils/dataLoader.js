@@ -199,6 +199,10 @@ export function calculateSummaryStats(data) {
     totalTests: metadata.total_tests,
     successfulTests: metadata.successful_tests,
     failedTests: metadata.failed_tests,
+    // Tests that produced no timing in this run (recorded by the harness).
+    failedTestNames: Array.isArray(metadata.failed_test_names)
+      ? metadata.failed_test_names.filter((n) => typeof n === 'string')
+      : [],
     successRate: metadata.total_tests > 0
       ? ((metadata.successful_tests / metadata.total_tests) * 100).toFixed(1)
       : 'N/A',

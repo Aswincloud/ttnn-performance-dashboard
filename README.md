@@ -131,8 +131,9 @@ Run it from the tt-metal root, which has the `pytest.ini` the harness relies on 
 
 ## The dashboard
 
-- **Compare** any of the 8 combos side by side, with one sub-row per combo under each op.
+- **Compare** any of the 8 combos side by side, with one sub-row per combo under each op and one line per combo in the trend charts.
 - **Latest day** strip: regressions and improvements of at least 5% against the previous day.
+- **Failed tests**: the banner names the tests that produced no timing in the latest run.
 - **Table / Charts**, unit switch (ns/µs/ms/s), category filter, search, date range, CSV export.
 - **Get Alerts**: subscribe with your own improvement and degradation thresholds, confirmed by double opt-in. See [docs/PERFORMANCE_ALERTS.md](docs/PERFORMANCE_ALERTS.md).
 
