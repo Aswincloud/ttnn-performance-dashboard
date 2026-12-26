@@ -4,7 +4,8 @@
 
 const RESEND_URL = 'https://api.resend.com/emails';
 
-// Low-level send. Returns { ok, status, body }.
+// Low-level send. Returns { ok, status, body, retryAfter } — retryAfter is the
+// provider's Retry-After in seconds (null when absent or not a number).
 // `headers` is optional extra SMTP headers (e.g. List-Unsubscribe).
 export async function sendEmail(env, { to, subject, html, headers }) {
   const from = env.FROM_EMAIL || 'TTNN Alerts <onboarding@resend.dev>';
@@ -17,7 +18,13 @@ export async function sendEmail(env, { to, subject, html, headers }) {
     body: JSON.stringify({ from, to: [to], subject, html, ...(headers ? { headers } : {}) }),
   });
   const body = await res.text();
-  return { ok: res.ok, status: res.status, body };
+  const retryAfter = Number(res.headers.get('Retry-After'));
+  return {
+    ok: res.ok,
+    status: res.status,
+    body,
+    retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+  };
 }
 
 const esc = (s) =>

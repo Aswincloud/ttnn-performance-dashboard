@@ -25,6 +25,8 @@ function fixture() {
   };
 }
 
+const noSleep = async () => {};
+
 async function addConfirmed(db, email, improve_pct, degrade_pct) {
   db.subscribers.push({ id: db.nextId++, email, improve_pct, degrade_pct, confirmed: 1, confirm_token: null, unsub_token: `unsub-${email}`, created_at: 'x', confirmed_at: 'x' });
 }
@@ -113,7 +115,7 @@ test('runAlerts: a failed send leaves the measurement unmarked so the next run r
   let failing = true;
   const mail = stubEmail({ fail: () => failing });
   try {
-    const first = await runAlerts(env);
+    const first = await runAlerts(env, { sleep: noSleep });
     assert.equal(first.failed, 1);
     assert.equal(env.DB.meta.size, 0);
     failing = false;
@@ -170,4 +172,99 @@ test('alertEmail escapes operation names and caps the list', () => {
   });
   assert.match(small.html, /&lt;img src=x&gt;/);
   assert.doesNotMatch(small.html, /<img/);
+});
+
+test('runAlerts: retries a transient send failure within the run', async () => {
+  const env = makeEnv({ ASSETS: fakeAssets(fixture()) });
+  await addConfirmed(env.DB, 'a@example.com', 20, 20);
+  let calls = 0;
+  const waits = [];
+  const mail = stubEmail({ fail: () => (++calls < 3 ? 429 : false) });
+  try {
+    const summary = await runAlerts(env, { sleep: async (ms) => waits.push(ms) });
+    assert.equal(calls, 3);
+    assert.deepEqual(waits, [1000, 2000]);
+    assert.equal(summary.sent, 1);
+    assert.equal(summary.failed, 0);
+    assert.equal(mail.sent.length, 1);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('runAlerts: a permanent rejection is not retried', async () => {
+  const env = makeEnv({ ASSETS: fakeAssets(fixture()) });
+  await addConfirmed(env.DB, 'a@example.com', 20, 20);
+  let calls = 0;
+  const mail = stubEmail({ fail: () => ((calls += 1), 422) });
+  try {
+    const summary = await runAlerts(env, { sleep: noSleep });
+    assert.equal(calls, 1);
+    assert.equal(summary.failed, 1);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('runAlerts: after a partly failed run, the retry only emails those who got nothing', async () => {
+  const env = makeEnv({ ASSETS: fakeAssets(fixture()) });
+  await addConfirmed(env.DB, 'ok@example.com', 20, 20);
+  await addConfirmed(env.DB, 'down@example.com', 20, 20);
+  let outage = true;
+  const mail = stubEmail({ fail: (email) => outage && email.to[0] === 'down@example.com' });
+  try {
+    const first = await runAlerts(env, { sleep: noSleep });
+    assert.equal(first.sent, 1);
+    assert.equal(first.failed, 1);
+    // Nothing is marked as processed, but the delivery is remembered — without
+    // storing the address itself.
+    assert.deepEqual([...env.DB.meta.keys()], ['alert_delivered']);
+    assert.ok(!env.DB.meta.get('alert_delivered').includes('example.com'));
+
+    outage = false;
+    const second = await runAlerts(env, { sleep: noSleep });
+    assert.equal(second.sent, 1);
+    assert.equal(second.alreadySent, 1);
+    assert.deepEqual(mail.sent.map((m) => m.to[0]), ['ok@example.com', 'down@example.com']);
+    // Both combos are now marked and the delivery record is gone.
+    assert.deepEqual([...env.DB.meta.keys()].sort(), [
+      'last_alert_key:bf16_32x32',
+      'last_alert_key:p100a_fp32_256x256',
+    ]);
+
+    const third = await runAlerts(env, { sleep: noSleep });
+    assert.equal(third.skipped, 'no new measurements');
+    assert.equal(mail.sent.length, 2);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('runAlerts: a newer measurement is alerted in full even if the old one was partly delivered', async () => {
+  const files = fixture();
+  const env = makeEnv({ ASSETS: fakeAssets(files) });
+  await addConfirmed(env.DB, 'ok@example.com', 20, 20);
+  await addConfirmed(env.DB, 'down@example.com', 20, 20);
+  let outage = true;
+  const mail = stubEmail({ fail: (email) => outage && email.to[0] === 'down@example.com' });
+  try {
+    await runAlerts(env, { sleep: noSleep });
+    outage = false;
+    // Next night's data arrives before any retry.
+    const combo = files['data/workflow/index.json'].combos.bf16_32x32;
+    combo.files.unshift({ path: 'data/workflow/bf16/32x32/2026-01-03.json', measurement_date: '2026-01-03T01:00:00', git_commit_id: 'commit-2026-01-03' });
+    files['data/workflow/bf16/32x32/2026-01-03.json'] = file({ add: 2000, exp: 1010, relu: 700 });
+    const next = await runAlerts(env, { sleep: noSleep });
+    assert.equal(next.failed, 0);
+    // ok@ gets the new bf16 data (already has the P100a alert); down@ gets both.
+    const toOk = mail.sent.filter((m) => m.to[0] === 'ok@example.com');
+    assert.equal(toOk.length, 2);
+    assert.ok(!toOk[1].html.includes('P100a'));
+    const toDown = mail.sent.filter((m) => m.to[0] === 'down@example.com');
+    assert.equal(toDown.length, 1);
+    assert.ok(toDown[0].html.includes('P100a') && toDown[0].html.includes('N150'));
+    assert.ok(!env.DB.meta.has('alert_delivered'));
+  } finally {
+    mail.restore();
+  }
 });

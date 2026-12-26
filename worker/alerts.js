@@ -3,7 +3,7 @@
 // send each confirmed subscriber ONE tailored email containing only the ops
 // that crossed their own improvement / degradation thresholds.
 
-import { listConfirmed, getMeta, setMeta } from './db.js';
+import { listConfirmed, getMeta, setMeta, deleteMeta } from './db.js';
 import { sendEmail, alertEmail } from './email.js';
 
 // Written nightly by generate_workflow_index.py; the same file the dashboard
@@ -14,6 +14,18 @@ const INDEX_PATH = 'data/workflow/index.json';
 // Idempotency is tracked per combo, so a combo whose data lands late (or is
 // re-run) alerts on its own without re-sending the combos already processed.
 const LAST_KEY_PREFIX = 'last_alert_key:';
+
+// Who has already been sent the alert for a measurement that is not yet marked
+// as processed (because another recipient's send failed). JSON object:
+//   { "<combo>|<measurement key>": ["<recipient id>", ...] }
+// Without it, the retry on the next run re-sent the same alert to everyone who
+// had received it. Exists only between a partly failed run and its retry.
+const DELIVERED_KEY = 'alert_delivered';
+
+// A transient provider error (rate limit, 5xx, network) is retried a few times
+// within the run before the send counts as failed.
+const SEND_ATTEMPTS = 3;
+const MAX_RETRY_WAIT_MS = 10_000;
 
 const BOARD_LABEL = { n150: 'N150', p100a: 'P100a' };
 
@@ -85,8 +97,45 @@ export function opsForSubscriber(changes, sub) {
   return out;
 }
 
+// Stable, non-reversible id for a recipient in the delivered record, so the
+// meta table never holds a second copy of anyone's address.
+async function recipientId(email) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email));
+  return [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function loadDelivered(db) {
+  try {
+    const parsed = JSON.parse((await getMeta(db, DELIVERED_KEY)) || '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {}; // unreadable record: worst case is one duplicate email
+  }
+}
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Send one email, retrying transient failures. Returns the last result
+// ({ ok, status, body }); a network error is reported as status 0.
+async function sendWithRetry(env, message, sleep) {
+  let result = { ok: false, status: 0, body: '' };
+  for (let attempt = 1; attempt <= SEND_ATTEMPTS; attempt++) {
+    try {
+      result = await sendEmail(env, message);
+    } catch (err) {
+      result = { ok: false, status: 0, body: err && err.message ? err.message : String(err) };
+    }
+    const transient = result.status === 0 || result.status === 429 || result.status >= 500;
+    if (result.ok || !transient || attempt === SEND_ATTEMPTS) break;
+    const wait = result.retryAfter ? result.retryAfter * 1000 : 1000 * 2 ** (attempt - 1);
+    await sleep(Math.min(wait, MAX_RETRY_WAIT_MS));
+  }
+  return result;
+}
+
 // Run the alert pass. Returns a small summary object for logging.
-export async function runAlerts(env) {
+// `sleep` is injectable so tests don't wait out the retry back-off.
+export async function runAlerts(env, { sleep = defaultSleep } = {}) {
   const index = await readAsset(env, INDEX_PATH);
   const combos = index && typeof index.combos === 'object' && index.combos ? index.combos : {};
 
@@ -137,12 +186,27 @@ export async function runAlerts(env) {
   const subscribers = groups.length ? await listConfirmed(env.DB) : [];
   let sent = 0;
   let failed = 0;
+  let alreadySent = 0;
+
+  // Keep only the delivered entries for measurements still pending in this run.
+  const previous = groups.length ? await loadDelivered(env.DB) : {};
+  const delivered = new Map();
+  for (const g of groups) {
+    const ids = previous[`${g.combo}|${g.key}`];
+    delivered.set(g, new Set(Array.isArray(ids) ? ids : []));
+  }
 
   for (const sub of subscribers) {
-    const subGroups = groups
-      .map((g) => ({ label: g.label, meta: g.meta, ops: opsForSubscriber(g.changes, sub) }))
+    const id = await recipientId(sub.email);
+    const matching = groups
+      .map((g) => ({ group: g, label: g.label, meta: g.meta, ops: opsForSubscriber(g.changes, sub) }))
       .filter((g) => g.ops.length > 0);
-    if (subGroups.length === 0) continue;
+    // Skip what this subscriber already received in an earlier, partly failed run.
+    const subGroups = matching.filter((g) => !delivered.get(g.group).has(id));
+    if (subGroups.length === 0) {
+      if (matching.length > 0) alreadySent += 1;
+      continue;
+    }
 
     const unsubscribeUrl = `${env.SITE_URL}/api/unsubscribe?token=${sub.unsub_token}`;
     const { subject, html } = alertEmail({
@@ -152,8 +216,10 @@ export async function runAlerts(env) {
       groups: subGroups,
     });
 
-    try {
-      const res = await sendEmail(env, {
+    // A failure for one recipient (after retries) must not abort the rest.
+    const res = await sendWithRetry(
+      env,
+      {
         to: sub.email,
         subject,
         html,
@@ -163,23 +229,30 @@ export async function runAlerts(env) {
           'List-Unsubscribe': `<${unsubscribeUrl}>`,
           'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
         },
-      });
-      if (res.ok) sent += 1;
-      else {
-        failed += 1;
-        console.error(`alert send failed: ${res.status} ${res.body}`);
-      }
-    } catch (err) {
-      // A network error for one recipient must not abort the rest of the run.
+      },
+      sleep
+    );
+    if (res.ok) {
+      sent += 1;
+      for (const g of subGroups) delivered.get(g.group).add(id);
+    } else {
       failed += 1;
-      console.error('alert send error:', err && err.message ? err.message : err);
+      console.error(`alert send failed: ${res.status} ${res.body}`);
     }
   }
 
-  // Record the processed measurements only after attempting sends, so a failure
-  // (e.g. Resend outage) lets the next cron retry the same data.
+  // Record the processed measurements only once every send has succeeded, so a
+  // failure (e.g. Resend outage) lets the next cron retry the same data. Until
+  // then, remember who already has the email so the retry reaches only the rest.
   if (failed === 0) {
     for (const g of groups) await setMeta(env.DB, LAST_KEY_PREFIX + g.combo, g.key);
+    if (Object.keys(previous).length > 0) await deleteMeta(env.DB, DELIVERED_KEY);
+  } else {
+    const record = {};
+    for (const g of groups) {
+      if (delivered.get(g).size > 0) record[`${g.combo}|${g.key}`] = [...delivered.get(g)];
+    }
+    if (Object.keys(record).length > 0) await setMeta(env.DB, DELIVERED_KEY, JSON.stringify(record));
   }
 
   return {
@@ -189,5 +262,6 @@ export async function runAlerts(env) {
     changes: groups.reduce((n, g) => n + g.changes.length, 0),
     sent,
     failed,
+    alreadySent,
   };
 }

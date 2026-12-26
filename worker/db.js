@@ -195,6 +195,10 @@ export async function getMeta(db, key) {
   return row ? row.value : null;
 }
 
+export async function deleteMeta(db, key) {
+  await db.prepare('DELETE FROM meta WHERE key = ?').bind(key).run();
+}
+
 export async function setMeta(db, key, value) {
   await db
     .prepare(
