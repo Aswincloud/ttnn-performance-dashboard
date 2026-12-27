@@ -200,3 +200,75 @@ test('non-API paths are served from static assets', async () => {
   const env = makeEnv({ ASSETS: { fetch: async () => new Response('spa') } });
   assert.equal(await (await call(env, get('/'))).text(), 'spa');
 });
+
+test('one confirmation email per address per ten minutes, whatever the caller', async () => {
+  const env = makeEnv();
+  const mail = stubEmail();
+  try {
+    const body = { email: 'victim@example.com', degrade_pct: 10 };
+    const first = await (await call(env, post('/api/subscribe', body))).json();
+    const token = env.DB.subscribers[0].confirm_token;
+
+    // Repeats inside the window: same answer, no email, nothing changed.
+    for (let i = 0; i < 5; i++) {
+      const again = await call(env, post('/api/subscribe', { ...body, degrade_pct: 50 + i }));
+      assert.equal(again.status, 200);
+      assert.deepEqual(await again.json(), first);
+    }
+    assert.equal(mail.sent.length, 1);
+    assert.equal(env.DB.subscribers[0].confirm_token, token);
+    assert.equal(env.DB.subscribers[0].degrade_pct, 10);
+    // The stamp does not contain the address.
+    const stamps = [...env.DB.meta.keys()];
+    assert.equal(stamps.length, 1);
+    assert.ok(!stamps[0].includes('victim'));
+
+    // Another address is unaffected.
+    await call(env, post('/api/subscribe', { email: 'other@example.com', degrade_pct: 10 }));
+    assert.equal(mail.sent.length, 2);
+
+    // Nine minutes on: still quiet. Eleven minutes on: a new link is sent.
+    const minutesAgo = (n) => new Date(Date.now() - n * 60_000).toISOString();
+    env.DB.meta.set(stamps[0], minutesAgo(9));
+    await call(env, post('/api/subscribe', body));
+    assert.equal(mail.sent.length, 2);
+    env.DB.meta.set(stamps[0], minutesAgo(11));
+    await call(env, post('/api/subscribe', body));
+    assert.equal(mail.sent.length, 3);
+    assert.notEqual(env.DB.subscribers[0].confirm_token, token);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('a failed confirmation send does not start the ten-minute window', async () => {
+  const env = makeEnv();
+  let down = true;
+  const mail = stubEmail({ fail: () => down });
+  try {
+    const body = { email: 'me@example.com', degrade_pct: 10 };
+    assert.equal((await call(env, post('/api/subscribe', body))).status, 502);
+    down = false;
+    assert.equal((await call(env, post('/api/subscribe', body))).status, 200);
+    assert.equal(mail.sent.length, 1);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('the daily run clears old confirmation stamps and keeps alert bookkeeping', async () => {
+  const env = makeEnv({ ASSETS: { fetch: async () => new Response('{"combos":{}}') } });
+  const old = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  env.DB.meta.set('confirm_sent:aaaa', old);
+  env.DB.meta.set('confirm_sent:bbbb', new Date().toISOString());
+  env.DB.meta.set('last_alert_key:bf16_32x32', '2026-01-01T00:00:00|abc');
+  env.DB.meta.set('alert_delivered', '{}');
+  const ctx = makeCtx();
+  await worker.scheduled({}, env, ctx);
+  await ctx.settle();
+  assert.deepEqual([...env.DB.meta.keys()].sort(), [
+    'alert_delivered',
+    'confirm_sent:bbbb',
+    'last_alert_key:bf16_32x32',
+  ]);
+});

@@ -31,6 +31,11 @@ async function loadDailyFiles(base, files, limit) {
         const response = await fetch(`${base}${file.path}`);
         if (!response.ok) throw new Error(`${response.status} loading ${file.path}`);
         const data = await response.json();
+        // The table reads metadata.measurement_date and results[] of every
+        // day; skip a truncated or foreign file rather than crash the render.
+        if (!data?.metadata?.measurement_date || !Array.isArray(data.results)) {
+          throw new Error(`unexpected shape in ${file.path}`);
+        }
         return { ...data, filename: file.filename, date: file.measurement_date };
       } catch (error) {
         console.error(`Error loading ${file.filename}:`, error);
@@ -194,6 +199,10 @@ export function calculateSummaryStats(data) {
     totalTests: metadata.total_tests,
     successfulTests: metadata.successful_tests,
     failedTests: metadata.failed_tests,
+    // Tests that produced no timing in this run (recorded by the harness).
+    failedTestNames: Array.isArray(metadata.failed_test_names)
+      ? metadata.failed_test_names.filter((n) => typeof n === 'string')
+      : [],
     successRate: metadata.total_tests > 0
       ? ((metadata.successful_tests / metadata.total_tests) * 100).toFixed(1)
       : 'N/A',

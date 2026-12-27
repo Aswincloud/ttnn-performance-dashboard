@@ -59,8 +59,21 @@ crossed their thresholds, grouped by combo, biggest changes first (capped at
 Each run records `last_alert_key:<combo> = "<measurement_date>|<git_commit_id>"`
 in the `meta` table for every combo it processed, but only after all sends
 succeed. A re-run on the same data is a no-op; a combo whose data lands late is
-alerted on its own at the next run; a failed send (e.g. Resend outage) leaves the
-keys unset so the next cron retries.
+alerted on its own at the next run.
+
+A send that fails transiently (network error, `429`, `5xx`) is retried up to
+three times within the run. If a send still fails, the keys stay unset so the
+next cron retries, and `alert_delivered` in `meta` remembers (as a hash, not an
+address) who already received which measurement, so the retry emails only the
+subscribers who got nothing. The record is removed once a run completes cleanly.
+
+### Confirmation email limits
+
+`/api/subscribe` is limited to 5 requests per minute per IP, and to one
+confirmation email per address per ten minutes regardless of who asks (a
+`confirm_sent:<hash>` row in `meta`, cleared when the link is used and pruned
+by the daily run). A request inside that window gets the usual response and
+changes nothing.
 
 ## Components
 

@@ -3,9 +3,9 @@ export const operationsCatalog = {
     "title": "Tenstorrent TT-Metal Eltwise Operations Catalog",
     "description": "Comprehensive list of all TT-Metal element-wise operations for performance tracking",
     "total_categories": 6,
-    "total_operations": 262,
-    "inplace_operations_included": 24,
-    "test_coverage": "262/262 operations (100%)"
+    "total_operations": 300,
+    "inplace_operations_included": 23,
+    "test_coverage": "300/300 operations (100%)"
   },
   "priority_classification": {
     "high_priority": {
@@ -19,11 +19,11 @@ export const operationsCatalog = {
     },
     "medium_priority": {
       "description": "Advanced math, specialized functions, and inplace operations",
-      "count": 159
+      "count": 181
     },
     "low_priority": {
       "description": "Backward operations and utilities",
-      "count": 80
+      "count": 96
     }
   },
   "categories": {
@@ -41,7 +41,7 @@ export const operationsCatalog = {
             "tan", "bitwise_not", "floor", "ceil", "trunc", "eqz", "mish", 
             "tanhshrink", "deg2rad", "rad2deg", "identity"
           ],
-          "count": 47
+          "count": 49
         },
         "fast_approximate": {
           "description": "Fast/approximate implementations",
@@ -53,9 +53,10 @@ export const operationsCatalog = {
           "operations": [
             "elu", "heaviside", "leaky_relu", "relu_max", "relu_min",
             "fill", "glu", "reglu", "geglu", "swiglu", "clip", "clamp", "threshold",
-            "xielu"
+            "xielu", "celu", "polyval", "softcap", "bitcast", "quantize", "dequantize",
+            "requantize"
           ],
-          "count": 14
+          "count": 21
         },
         "composite_special": {
           "description": "Composite and special functions",
@@ -69,8 +70,8 @@ export const operationsCatalog = {
         },
         "hardware_specific": {
           "description": "Hardware-optimized operations",
-          "operations": ["var_hw", "std_hw"],
-          "count": 2
+          "operations": ["var_hw", "std_hw", "normalize_hw", "normalize_global"],
+          "count": 4
         },
         "unary_inplace": {
           "description": "Unary inplace operations",
@@ -78,15 +79,18 @@ export const operationsCatalog = {
           "count": 1
         }
       },
-      "total_count": 99
+      "total_count": 107
     },
     "binary": {
       "description": "Two input tensor operations",
       "subcategories": {
         "arithmetic": {
           "description": "Basic arithmetic operations",
-          "operations": ["add", "subtract", "multiply", "divide", "mul", "sub", "rpow", "rdiv", "assign"],
-          "count": 9
+          "operations": [
+            "add", "subtract", "multiply", "divide", "mul", "sub", "rpow", "rdiv", "assign",
+            "div", "div_no_nan", "floor_div", "rsub"
+          ],
+          "count": 13
         },
         "arithmetic_inplace": {
           "description": "Arithmetic inplace operations",
@@ -105,8 +109,8 @@ export const operationsCatalog = {
         },
         "logical": {
           "description": "Logical operations",
-          "operations": ["logical_and", "logical_or", "logical_xor", "ldexp", "xlogy"],
-          "count": 5
+          "operations": ["logical_and", "logical_or", "logical_xor"],
+          "count": 3
         },
         "logical_inplace": {
           "description": "Logical inplace operations",
@@ -115,16 +119,20 @@ export const operationsCatalog = {
         },
         "bitwise": {
           "description": "Bitwise operations",
-          "operations": ["bitwise_and", "bitwise_or", "bitwise_xor"],
-          "count": 3
+          "operations": [
+            "bitwise_and", "bitwise_or", "bitwise_xor", "bitwise_left_shift",
+            "bitwise_right_shift", "logical_left_shift", "logical_right_shift"
+          ],
+          "count": 7
         },
         "mathematical": {
           "description": "Advanced mathematical operations",
           "operations": [
             "atan2", "hypot", "logaddexp", "logaddexp2", "maximum", "minimum",
-            "pow", "fmod", "remainder", "nextafter", "bias_gelu"
+            "pow", "fmod", "remainder", "nextafter", "bias_gelu", "ldexp", "xlogy",
+            "gcd", "lcm", "outer"
           ],
-          "count": 11
+          "count": 16
         },
         "mathematical_inplace": {
           "description": "Mathematical inplace operations",
@@ -135,17 +143,17 @@ export const operationsCatalog = {
           "description": "Advanced mathematical operations",
           "operations": [
             "addalpha", "subalpha", "squared_difference",
-            "isclose", "round_binary", "clip_binary"
+            "isclose", "round_binary", "clip_binary", "clamped_silu_glu", "situ_glu"
           ],
-          "count": 6
+          "count": 8
         }
       },
-      "total_count": 62
+      "total_count": 75
     },
     "ternary": {
       "description": "Three input tensor operations",
-      "operations": ["addcdiv", "addcmul", "where", "mac", "lerp"],
-      "total_count": 5
+      "operations": ["addcdiv", "addcmul", "where", "mac", "lerp", "snake_beta"],
+      "total_count": 6
     },
     "reduction": {
       "description": "Reduction operations",
@@ -167,9 +175,12 @@ export const operationsCatalog = {
             "reciprocal_bw", "relu_bw", "relu6_bw", "round_bw", "rsqrt_bw", 
             "selu_bw", "sigmoid_bw", "sign_bw", "silu_bw", "sin_bw", "sinh_bw", 
             "softsign_bw", "sqrt_bw", "square_bw", "tan_bw", "tanh_bw", 
-            "tanhshrink_bw", "trunc_bw", "fill_bw", "fill_zero_bw", "hardshrink_bw", "softshrink_bw"
+            "tanhshrink_bw", "trunc_bw", "fill_bw", "fill_zero_bw", "hardshrink_bw", "softshrink_bw",
+            "celu_bw", "elu_bw", "clamp_bw", "clip_bw", "hardtanh_bw", "leaky_relu_bw",
+            "logiteps_bw", "polygamma_bw", "softplus_bw", "threshold_bw", "rdiv_bw", "rpow_bw",
+            "div_no_nan_bw", "angle_bw"
           ],
-          "count": 56
+          "count": 70
         },
         "binary_backward": {
           "description": "Backward operations for binary functions",
@@ -177,9 +188,9 @@ export const operationsCatalog = {
             "add_bw", "atan2_bw", "bias_gelu_bw", "div_bw", "fmod_bw", "hypot_bw", 
             "ldexp_bw", "logaddexp_bw", "logaddexp2_bw", "max_bw", "min_bw", "mul_bw", 
             "remainder_bw", "rsub_bw", "squared_difference_bw", "sub_bw", "xlogy_bw",
-            "pow_bw", "addalpha_bw", "subalpha_bw"
+            "pow_bw", "addalpha_bw", "subalpha_bw", "concat_bw"
           ],
-          "count": 20
+          "count": 21
         },
         "ternary_backward": {
           "description": "Backward operations for ternary functions",
@@ -188,11 +199,11 @@ export const operationsCatalog = {
         },
         "reduction_backward": {
           "description": "Backward operations for reduction functions",
-          "operations": [],
-          "count": 0
+          "operations": ["prod_bw"],
+          "count": 1
         }
       },
-      "total_count": 80
+      "total_count": 96
     },
     "complex": {
       "description": "Complex number operations",
@@ -213,7 +224,7 @@ export const operationsCatalog = {
   },
   "inplace_operations": {
     "description": "All inplace operations (ending with underscore)",
-    "total_count": 24,
+    "total_count": 23,
     "operations": [
       "add_", "bias_gelu_", "div_", "divide_", "eq_", "ge_", "gt_", "ldexp_", 
       "le_", "logaddexp2_", "logaddexp_", "logical_and_", "logical_not_", 
@@ -234,6 +245,6 @@ export const operationsCatalog = {
   "validation": {
     "method": "Direct TT-Metal TTNN attribute checking and test validation",
     "environment": "ttcd activated tt-metal environment",
-    "test_coverage": "262/262 operations (100%)"
+    "test_coverage": "300/300 operations (100%)"
   }
 }; 

@@ -1,6 +1,8 @@
-import React, { useState, useMemo, useRef, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback, Suspense, lazy } from 'react';
 import { Search, ChevronUp, ChevronDown, Filter, BarChart3, TrendingUp, TrendingDown, Minus, Eye, EyeOff, Loader2, Download, X } from 'lucide-react';
-import { operationsCatalog } from '../utils/operationsCatalog.js';
+import { getOperationCategory } from '../utils/operationCategory.js';
+import { toCsv, resolveSortConfig, buildChartRows, maxSeriesPoints, latestDayChanges } from '../utils/tableUtils.js';
+import { useDialogFocus } from '../utils/useDialogFocus.js';
 
 // Recharts is heavy (~110KB gzipped) and only needed when the user opens the
 // trend modal or switches to chart view. Lazy-load so it stays out of the
@@ -131,6 +133,109 @@ const RowSparkline = ({ values, width = 80, height = 22, maxPoints = 30 }) => {
   );
 };
 
+// Number of categorical series colours defined as --series-N in index.css.
+const SERIES_COLOR_COUNT = 8;
+
+// Legend for charts that draw one line per compared combo. Names sit next to a
+// swatch in the normal text colour, so identity never relies on colour alone.
+const ChartLegend = ({ series, emphasis = null, className = '' }) => (
+  <ul className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-700 dark:text-gray-200 ${className}`} aria-label="Chart legend">
+    {series.map((s) => (
+      <li key={s.key} className={`inline-flex items-center gap-1.5 ${emphasis === s.key ? 'font-semibold' : ''}`}>
+        <span className={`inline-block w-4 rounded ${emphasis === s.key ? 'h-1' : 'h-0.5'}`} style={{ backgroundColor: s.color }} aria-hidden="true" />
+        {s.label}
+      </li>
+    ))}
+  </ul>
+);
+
+// Renders its children only once the placeholder has come near the viewport,
+// and keeps them mounted afterwards. The Charts view has one chart per
+// operation (~190 by default, ~290 with every category on); mounting them all
+// at once froze the page for seconds, more with several combos per chart.
+const LazyMount = ({ height, children }) => {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (shown || !ref.current) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setShown(true);
+      },
+      { rootMargin: '400px 0px' }
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [shown]);
+  return (
+    <div ref={ref} style={{ minHeight: height }}>
+      {shown ? children : null}
+    </div>
+  );
+};
+
+// Enlarged trend chart for one operation. With several combos compared it draws
+// one line per combo (the clicked sub-row's line heavier) plus a legend.
+const ChartModal = ({ operationName, category, categoryClass, series, emphasis, rows, unit, onClose }) => {
+  const dialogRef = useDialogFocus(true);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const multi = series.length > 1;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${operationName} performance trend`}
+        className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[85vh] overflow-hidden flex flex-col outline-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-slate-700">
+          <div className="flex items-center gap-3 min-w-0">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">{operationName}</h3>
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium shrink-0 ${categoryClass}`}>
+              {category}
+            </span>
+            {!multi && series[0]?.named && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+                {series[0].label}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors shrink-0 ml-3"
+            aria-label="Close chart"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="p-6 flex-1 overflow-auto">
+          {multi && <ChartLegend series={series} emphasis={emphasis} className="mb-3" />}
+          {maxSeriesPoints(rows, series) >= 2 ? (
+            <Suspense fallback={<ChartFallback height={400} />}>
+              <TrendLineChart data={rows} unit={unit} height={400} series={series} emphasis={emphasis} />
+            </Suspense>
+          ) : (
+            <div className="h-[400px] flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+              Not enough data points to chart this operation.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Module-level on purpose: defined inside PerformanceTable it was a NEW component
 // type on every render, so React remounted every header cell each time — which
 // dropped keyboard focus from the header the user had just sorted by.
@@ -161,7 +266,7 @@ const SortableHeader = ({ children, sortKey, className = "", sortConfig, perform
 
 const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll, onLoadAllData, hasMoreDays, totalAvailable, currentlyLoaded }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortConfig, setSortConfig] = usePersistedState('sortConfig', { key: 'operation_name', direction: 'asc' });
+  const [storedSortConfig, setSortConfig] = usePersistedState('sortConfig', { key: 'operation_name', direction: 'asc' });
   const [selectedUnit, setSelectedUnit] = usePersistedState('selectedUnit', 'ns');
   const [performanceSort, setPerformanceSort] = usePersistedState('performanceSort', 'none');
   const [selectedCategories, setSelectedCategories] = usePersistedState('selectedCategories', [
@@ -181,12 +286,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
   const tableScrollRef = useRef(null);
   const exportRef = useRef(null);
 
-  useEffect(() => {
-    if (!chartModalOp) return;
-    const onKey = (e) => { if (e.key === 'Escape') setChartModalOp(null); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [chartModalOp]);
+  const closeChartModal = useCallback(() => setChartModalOp(null), []);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -275,51 +375,6 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
     return 'bg-red-300 text-red-900';                                    // >25% degradation
    };
 
-  const getOperationCategory = (operationName) => {
-    const name = operationName.toLowerCase();
-    const categories = operationsCatalog.categories;
-    
-    // Check Backward operations first (most specific)
-    if (categories.backward.subcategories.unary_backward.operations.includes(name)) return 'Unary Backward';
-    if (categories.backward.subcategories.binary_backward.operations.includes(name)) return 'Binary Backward';
-    if (categories.backward.subcategories.ternary_backward.operations.includes(name)) return 'Ternary Backward';
-    if (categories.backward.subcategories.reduction_backward.operations.includes(name)) return 'Reduction Backward';
-    
-    // Check Complex operations
-    for (const subcat of Object.values(categories.complex.subcategories)) {
-      if (subcat.operations.includes(name)) return 'Complex';
-    }
-    
-    // Check Reduction operations
-    if (categories.reduction.operations.includes(name)) return 'Reduction';
-    
-    // Check Ternary operations
-    if (categories.ternary.operations.includes(name)) return 'Ternary';
-    
-    // Check Binary operations with more granular categories
-    if (categories.binary.subcategories.arithmetic.operations.includes(name)) return 'Binary Arithmetic';
-    if (categories.binary.subcategories.arithmetic_inplace.operations.includes(name)) return 'Binary Inplace';
-    if (categories.binary.subcategories.comparison.operations.includes(name)) return 'Binary Comparison';
-    if (categories.binary.subcategories.comparison_inplace.operations.includes(name)) return 'Binary Inplace';
-    if (categories.binary.subcategories.logical.operations.includes(name)) return 'Binary Logical';
-    if (categories.binary.subcategories.logical_inplace.operations.includes(name)) return 'Binary Inplace';
-    if (categories.binary.subcategories.bitwise.operations.includes(name)) return 'Binary Logical';
-    if (categories.binary.subcategories.mathematical.operations.includes(name)) return 'Binary Arithmetic';
-    if (categories.binary.subcategories.mathematical_inplace.operations.includes(name)) return 'Binary Inplace';
-    if (categories.binary.subcategories.advanced.operations.includes(name)) return 'Binary Arithmetic';
-    
-    // Check Unary operations
-    if (categories.unary.subcategories.unary_inplace.operations.includes(name)) return 'Unary Inplace';
-    
-    // Check other unary subcategories
-    for (const subcat of Object.values(categories.unary.subcategories)) {
-      if (subcat.operations.includes(name)) return 'Unary';
-    }
-    
-    // Default to Unary if not found
-    return 'Unary';
-  };
-
     const getCategoryColor = (category) => {
     const colors = {
       'Unary': 'bg-blue-100 text-blue-800',
@@ -361,6 +416,28 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
     () => (combos && combos.length ? combos : [null]),
     [combos]
   );
+
+  // Chart series for one operation: one line per compared combo. The colour
+  // slot comes from the combo's position in the full, fixed combo list (the
+  // key order of `comboLabels`), not from the current selection — so a combo
+  // keeps its colour when other combos are ticked or unticked.
+  const comboOrder = useMemo(() => Object.keys(comboLabels), [comboLabels]);
+  const chartSeriesFor = (operation) => {
+    const list = operation.series || [{ combo: null, dailyPerformance: operation.dailyPerformance }];
+    return list.map((s, i) => {
+      const slot = s.combo != null && comboOrder.includes(s.combo) ? comboOrder.indexOf(s.combo) : i;
+      return {
+        key: s.combo ?? 'value',
+        label: comboLabels[s.combo] || s.combo || 'Performance',
+        named: s.combo != null,
+        color: `var(--series-${(slot % SERIES_COLOR_COUNT) + 1})`,
+        dailyPerformance: s.dailyPerformance,
+      };
+    });
+  };
+  const toUnit = (ns) => convertFromNanoseconds(ns, selectedUnit).value;
+  const isMulti = activeCombos.length > 1;
+  const primaryLabel = comboLabels[activeCombos[0]] || activeCombos[0];
 
   // Op-blocks: one entry per operation, each carrying a `series` array with one
   // entry per selected combo ({ combo, dailyPerformance }). `dailyPerformance` on
@@ -452,37 +529,29 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
 
   // Latest-day callout: top regressions and improvements vs the day before,
   // based on ALL loaded data (not user filters). Returns null if there is no
-  // prior day to compare against or no change crosses the 5% threshold.
+  // prior day to compare against. With no change over the 5% threshold the
+  // strip still renders and says so — "nothing moved" is an answer too.
   const latestDayDelta = useMemo(() => {
     if (allDateColumns.length < 2 || processedData.length === 0) return null;
 
     const latestDate = allDateColumns[allDateColumns.length - 1].date;
     const prevDate = allDateColumns[allDateColumns.length - 2].date;
     const THRESHOLD = 5;
+    const top = activeCombos.length > 1 ? 5 : 3; // a few more names when several combos share the strip
 
-    const changes = [];
-    for (const op of processedData) {
-      const latest = op.dailyPerformance[latestDate]?.duration_ns;
-      const prev = op.dailyPerformance[prevDate]?.duration_ns;
-      if (!latest || !prev) continue;
-      const pct = ((latest - prev) / prev) * 100;
-      if (Math.abs(pct) >= THRESHOLD) changes.push({ name: op.operation_name, pct });
-    }
-
-    if (changes.length === 0) return null;
-
-    const regressions = changes.filter(c => c.pct > 0).sort((a, b) => b.pct - a.pct);
-    const improvements = changes.filter(c => c.pct < 0).sort((a, b) => a.pct - b.pct);
+    // Every compared combo, not just the first: a regression on the second
+    // board is as much "last night's news" as one on the first.
+    const { regressions, improvements } = latestDayChanges(processedData, latestDate, prevDate, THRESHOLD);
 
     return {
       latestDate,
       threshold: THRESHOLD,
       regressionCount: regressions.length,
       improvementCount: improvements.length,
-      topRegressions: regressions.slice(0, 3),
-      topImprovements: improvements.slice(0, 3),
+      topRegressions: regressions.slice(0, top),
+      topImprovements: improvements.slice(0, top),
     };
-  }, [processedData, allDateColumns]);
+  }, [processedData, allDateColumns, activeCombos]);
 
   // Filtered date columns (respects date range filter)
   const dateColumns = useMemo(() => {
@@ -562,6 +631,13 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
     return showAllColumns ? dateColumns : significantColumns;
   }, [showAllColumns, dateColumns, significantColumns]);
 
+  // The persisted sort key may name a day that is no longer loaded or shown;
+  // sort (and mark the header) by what is actually on screen.
+  const sortConfig = useMemo(
+    () => resolveSortConfig(storedSortConfig, displayedDateColumns.map((d) => d.date)),
+    [storedSortConfig, displayedDateColumns]
+  );
+
   const filteredAndSortedData = useMemo(() => {
     let filtered = processedData.filter(op => {
       const matchesSearch = op.operation_name.toLowerCase().includes(searchTerm.toLowerCase());
@@ -622,10 +698,10 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
 
   const handleSort = (key) => {
     setPerformanceSort('none'); // Reset performance sort when clicking column headers
-    setSortConfig(prevConfig => ({
+    setSortConfig({
       key,
-      direction: prevConfig.key === key && prevConfig.direction === 'desc' ? 'asc' : 'desc'
-    }));
+      direction: sortConfig.key === key && sortConfig.direction === 'desc' ? 'asc' : 'desc'
+    });
   };
 
   const handlePerformanceSort = (sortType) => {
@@ -714,12 +790,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
       ]);
     });
     
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n');
-    
-    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const blob = new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -805,21 +876,28 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               </div>
             </td>
           )}
+          {/* Trend column. On phones it is hidden for a single combo (no room
+              for a sparkline), but when combos are compared it stays as a narrow
+              frozen column carrying the combo name — otherwise the sub-rows of
+              an operation cannot be told apart. */}
           <td
-            className={`hidden md:table-cell table-cell-sticky table-sticky-left-180 ${stickyBg} group-hover:bg-blue-50 dark:group-hover:bg-slate-700 border-r border-gray-200 transition-colors duration-150 py-1 px-2 cursor-zoom-in`}
+            className={`${multi ? '' : 'hidden md:table-cell'} table-cell-sticky table-sticky-left-180 ${stickyBg} group-hover:bg-blue-50 dark:group-hover:bg-slate-700 border-r border-gray-200 dark:border-slate-700 transition-colors duration-150 py-1 px-1 md:px-2 cursor-zoom-in`}
             onClick={openChart}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChart(); } }}
             title={multi ? `${comboLabels[s.combo] || s.combo} — click to enlarge trend` : 'Click to enlarge trend'}
+            aria-label={`${operation.operation_name}${multi ? `, ${comboLabels[s.combo] || s.combo}` : ''}: open trend chart`}
           >
             <div className="flex flex-col items-center justify-center gap-0.5">
               {multi && (
-                <span className="text-[9px] font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-300 whitespace-nowrap">
+                <span className="text-[9px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300 text-center leading-tight md:whitespace-nowrap">
                   {comboLabels[s.combo] || s.combo}
                 </span>
               )}
-              <RowSparkline values={displayedDateColumns.map(d => s.dailyPerformance[d.date]?.duration_ns).filter(v => v != null)} />
+              <div className={multi ? 'hidden md:block' : ''}>
+                <RowSparkline values={displayedDateColumns.map(d => s.dailyPerformance[d.date]?.duration_ns).filter(v => v != null)} />
+              </div>
             </div>
           </td>
           {renderDateCells(s.dailyPerformance)}
@@ -835,9 +913,15 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
           <div className="px-4 py-2 bg-gray-50 dark:bg-slate-900/60 border-b border-gray-200 dark:border-slate-700 flex items-center justify-between gap-2">
             <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
               Latest day · {formatCompactDate(latestDayDelta.latestDate)}
+              {isMulti && <span className="normal-case font-medium text-gray-500 dark:text-gray-400"> · {activeCombos.length} combos</span>}
             </div>
             <div className="text-xs text-gray-500 dark:text-gray-400">vs. previous day · ≥{latestDayDelta.threshold}% change</div>
           </div>
+          {latestDayDelta.regressionCount + latestDayDelta.improvementCount === 0 && (
+            <p className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
+              No operation changed by {latestDayDelta.threshold}% or more.
+            </p>
+          )}
           <div className="flex flex-col sm:flex-row">
             {latestDayDelta.topRegressions.length > 0 && (
               <div className={`flex-1 px-4 py-3 bg-red-50/40 dark:bg-red-950/30 ${latestDayDelta.topImprovements.length > 0 ? 'border-b sm:border-b-0 sm:border-r border-red-100 dark:border-slate-700' : ''}`}>
@@ -848,15 +932,16 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
                   {latestDayDelta.topRegressions.map(r => (
                     <button
-                      key={r.name}
+                      key={`${r.name}|${r.combo}`}
                       onClick={() => {
                         const op = processedData.find(o => o.operation_name === r.name);
-                        if (op) setChartModalOp(op);
+                        if (op) setChartModalOp({ ...op, activeCombo: r.combo });
                       }}
                       className="font-mono text-red-700 dark:text-red-300 hover:text-red-900 dark:hover:text-red-200 hover:underline cursor-pointer"
                       title="Open trend chart"
                     >
                       {r.name} <span className="text-red-600 dark:text-red-400">+{r.pct.toFixed(1)}%</span>
+                      {isMulti && <span className="ml-1 font-sans text-xs text-gray-600 dark:text-gray-300">{comboLabels[r.combo] || r.combo}</span>}
                     </button>
                   ))}
                   {latestDayDelta.regressionCount > latestDayDelta.topRegressions.length && (
@@ -876,15 +961,16 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
                   {latestDayDelta.topImprovements.map(i => (
                     <button
-                      key={i.name}
+                      key={`${i.name}|${i.combo}`}
                       onClick={() => {
                         const op = processedData.find(o => o.operation_name === i.name);
-                        if (op) setChartModalOp(op);
+                        if (op) setChartModalOp({ ...op, activeCombo: i.combo });
                       }}
                       className="font-mono text-green-700 dark:text-green-300 hover:text-green-900 dark:hover:text-green-200 hover:underline cursor-pointer"
                       title="Open trend chart"
                     >
                       {i.name} <span className="text-green-700 dark:text-green-400">{i.pct.toFixed(1)}%</span>
+                      {isMulti && <span className="ml-1 font-sans text-xs text-gray-600 dark:text-gray-300">{comboLabels[i.combo] || i.combo}</span>}
                     </button>
                   ))}
                   {latestDayDelta.improvementCount > latestDayDelta.topImprovements.length && (
@@ -910,7 +996,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               {hasMoreDays && (
                 <>
                   <span className="ml-2 text-gray-700 dark:text-gray-300 font-medium">
-                    ({currentlyLoaded} of {totalAvailable} days loaded)
+                    ({currentlyLoaded} of {totalAvailable} runs loaded)
                   </span>
                   {loadingAll ? (
                     <span className="ml-2 inline-flex items-center gap-1 text-blue-600 dark:text-blue-400">
@@ -922,7 +1008,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                       onClick={onLoadAllData}
                       className="ml-2 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 underline cursor-pointer font-normal"
                     >
-                      Load all {totalAvailable - currentlyLoaded} days
+                      Load {totalAvailable - currentlyLoaded} older run{totalAvailable - currentlyLoaded !== 1 ? 's' : ''}
                     </button>
                   )}
                 </>
@@ -1242,7 +1328,9 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                 Degraded
               </button>
             </div>
-            <span className="text-xs text-gray-500 dark:text-gray-400">Based on latest column</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400">
+              Based on latest column{isMulti ? ` of ${primaryLabel}` : ''}
+            </span>
           </div>
         </div>
       </div>
@@ -1257,15 +1345,11 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
 
       {viewMode === 'chart' ? (
         <div className={`space-y-6 mt-4 transition-opacity duration-150 ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}>
+          {isMulti && filteredAndSortedData.length > 0 && (
+            <ChartLegend series={chartSeriesFor(filteredAndSortedData[0])} className="px-1" />
+          )}
           {filteredAndSortedData.map((operation) => {
-            const chartData = displayedDateColumns.map(dateObj => ({
-              date: dateObj.date,
-              commitId: dateObj.commitId,
-              value: operation.dailyPerformance[dateObj.date]?.duration_ns 
-                ? convertFromNanoseconds(operation.dailyPerformance[dateObj.date].duration_ns, selectedUnit).value 
-                : null
-            })).filter(d => d.value !== null);
-
+            const series = chartSeriesFor(operation);
             return (
               <div key={operation.operation_name} className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg p-4">
                 <div className="flex items-center justify-between mb-4">
@@ -1274,12 +1358,23 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                     {getOperationCategory(operation.operation_name)}
                   </span>
                 </div>
-                <Suspense fallback={<ChartFallback height={200} />}>
-                  <TrendLineChart data={chartData} unit={selectedUnit} height={200} />
-                </Suspense>
+                <LazyMount height={200}>
+                  <Suspense fallback={<ChartFallback height={200} />}>
+                    <TrendLineChart
+                      data={buildChartRows(displayedDateColumns, series, toUnit)}
+                      unit={selectedUnit}
+                      height={200}
+                      series={series}
+                      animate={false}
+                    />
+                  </Suspense>
+                </LazyMount>
               </div>
             );
           })}
+          {filteredAndSortedData.length === 0 && (
+            <p className="text-center py-8 text-gray-500 dark:text-gray-400">No operations match your search criteria.</p>
+          )}
         </div>
       ) : (
         <>
@@ -1291,7 +1386,10 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               <SortableHeader sortConfig={sortConfig} performanceSort={performanceSort} onSort={handleSort} sortKey="operation_name" className="table-sticky-left-0 bg-gray-50 dark:bg-slate-800 text-center border-r border-gray-200 dark:border-slate-700 px-4 z-50">
                 Operation
               </SortableHeader>
-              <th className="hidden md:table-cell table-header text-center table-sticky-left-180 bg-gray-50 dark:bg-slate-800 border-r border-gray-200 dark:border-slate-700 px-3 z-50 whitespace-nowrap">Trend</th>
+              <th scope="col" className={`${isMulti ? '' : 'hidden md:table-cell'} table-header text-center table-sticky-left-180 bg-gray-50 dark:bg-slate-800 border-r border-gray-200 dark:border-slate-700 px-1 md:px-3 z-50 whitespace-nowrap`}>
+                {isMulti && <span className="md:hidden">Config</span>}
+                <span className={isMulti ? 'hidden md:inline' : ''}>Trend</span>
+              </th>
               {displayedDateColumns.map((dateObj, index) => (
                 <SortableHeader sortConfig={sortConfig} performanceSort={performanceSort} onSort={handleSort} key={dateObj.date} sortKey={dateObj.date} className="min-w-24 text-center">
                   <div className="flex flex-col items-center leading-tight">
@@ -1415,67 +1513,21 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
        </div>
 
        {chartModalOp && (() => {
-         // Chart the series for the clicked sub-row's combo (falls back to the
-         // op's primary series in single-combo mode / when opened from a callout).
-         const modalSeries = chartModalOp.activeCombo != null && chartModalOp.series
-           ? (chartModalOp.series.find(s => s.combo === chartModalOp.activeCombo)?.dailyPerformance || chartModalOp.dailyPerformance)
-           : chartModalOp.dailyPerformance;
-         const modalComboLabel = chartModalOp.activeCombo != null
-           ? (comboLabels[chartModalOp.activeCombo] || chartModalOp.activeCombo)
-           : null;
-         const modalChartData = displayedDateColumns.map(dateObj => ({
-           date: dateObj.date,
-           commitId: dateObj.commitId,
-           value: modalSeries[dateObj.date]?.duration_ns
-             ? convertFromNanoseconds(modalSeries[dateObj.date].duration_ns, selectedUnit).value
-             : null,
-         })).filter(d => d.value !== null);
-
+         // One line per compared combo; the clicked sub-row's combo (or the
+         // primary one, when opened from the latest-day strip) is emphasised.
+         const series = chartSeriesFor(chartModalOp);
+         const category = getOperationCategory(chartModalOp.operation_name);
          return (
-           <div
-             className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-             onClick={() => setChartModalOp(null)}
-             role="dialog"
-             aria-modal="true"
-             aria-label={`${chartModalOp.operation_name} performance trend`}
-           >
-             <div
-               className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[85vh] overflow-hidden flex flex-col"
-               onClick={(e) => e.stopPropagation()}
-             >
-               <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-slate-700">
-                 <div className="flex items-center gap-3 min-w-0">
-                   <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">{chartModalOp.operation_name}</h3>
-                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium shrink-0 ${getCategoryColor(getOperationCategory(chartModalOp.operation_name))}`}>
-                     {getOperationCategory(chartModalOp.operation_name)}
-                   </span>
-                   {modalComboLabel && (
-                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
-                       {modalComboLabel}
-                     </span>
-                   )}
-                 </div>
-                 <button
-                   onClick={() => setChartModalOp(null)}
-                   className="text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-200 transition-colors shrink-0 ml-3"
-                   aria-label="Close chart"
-                 >
-                   <X className="h-5 w-5" />
-                 </button>
-               </div>
-               <div className="p-6 flex-1 overflow-auto">
-                 {modalChartData.length >= 2 ? (
-                   <Suspense fallback={<ChartFallback height={400} />}>
-                     <TrendLineChart data={modalChartData} unit={selectedUnit} height={400} />
-                   </Suspense>
-                 ) : (
-                   <div className="h-[400px] flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
-                     Not enough data points to chart this operation.
-                   </div>
-                 )}
-               </div>
-             </div>
-           </div>
+           <ChartModal
+             operationName={chartModalOp.operation_name}
+             category={category}
+             categoryClass={getCategoryColor(category)}
+             series={series}
+             emphasis={chartModalOp.activeCombo ?? null}
+             rows={buildChartRows(displayedDateColumns, series, toUnit)}
+             unit={selectedUnit}
+             onClose={closeChartModal}
+           />
          );
        })()}
      </div>

@@ -89,6 +89,16 @@ export class FakeD1 {
       this.meta.set(a[0], a[1]);
       return { rows: [], changes: 1 };
     }
+    if (q === 'DELETE FROM meta WHERE key >= ? AND key < ? AND value < ?') {
+      let changes = 0;
+      for (const [key, value] of [...this.meta]) {
+        if (key >= a[0] && key < a[1] && value < a[2]) changes += this.meta.delete(key) ? 1 : 0;
+      }
+      return { rows: [], changes };
+    }
+    if (q === 'DELETE FROM meta WHERE key = ?') {
+      return { rows: [], changes: this.meta.delete(a[0]) ? 1 : 0 };
+    }
     throw new Error(`FakeD1: unsupported SQL: ${q}`);
   }
 }
@@ -113,7 +123,8 @@ export function stubEmail({ fail = () => false } = {}) {
   const sent = [];
   globalThis.fetch = async (url, init) => {
     const email = JSON.parse(init.body);
-    if (fail(email)) return new Response('boom', { status: 500 });
+    const failure = fail(email);
+    if (failure) return new Response('boom', { status: typeof failure === 'number' ? failure : 500 });
     sent.push(email);
     return new Response('{"id":"x"}', { status: 200 });
   };
