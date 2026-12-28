@@ -12,6 +12,7 @@ import {
   calculateSummaryStats,
 } from './utils/dataLoader';
 import { mapLimit } from './utils/tableUtils';
+import { missingTimings } from './utils/missingTimings';
 
 // Parallel downloads per combo while loading the full history.
 const LOAD_ALL_CONCURRENCY = 12;
@@ -499,6 +500,8 @@ function App() {
             summaryStats={summaryStats}
             combo={loadedPrimary}
             comboCount={loadedCombos.length}
+            missing={missingTimings(data.byCombo)}
+            comboLabels={COMBO_LABEL}
           />
         </section>
 
