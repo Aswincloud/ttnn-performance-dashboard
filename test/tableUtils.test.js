@@ -94,25 +94,6 @@ test('buildChartRows gives one row per day with a value per series, null where m
   assert.equal(maxSeriesPoints([], series), 0);
 });
 
-test('calculateSummaryStats exposes the tests that produced no timing', async () => {
-  const { calculateSummaryStats } = await import('../src/utils/dataLoader.js');
-  const latest = (metadata) => ({
-    latest: {
-      metadata: { total_tests: 3, successful_tests: 2, failed_tests: 1, ...metadata },
-      results: [
-        { operation_name: 'add', average_duration_ns: 10 },
-        { operation_name: 'exp', average_duration_ns: 20 },
-      ],
-    },
-  });
-  assert.deepEqual(
-    calculateSummaryStats(latest({ failed_test_names: ['test_softcap', 7] })).failedTestNames,
-    ['test_softcap']
-  );
-  // Older result files have no failed_test_names at all.
-  assert.deepEqual(calculateSummaryStats(latest({})).failedTestNames, []);
-});
-
 test('latestDayChanges reports every compared combo, biggest change first', async () => {
   const { latestDayChanges } = await import('../src/utils/tableUtils.js');
   const day = (prev, latest) => ({

@@ -26,14 +26,17 @@ function formatDateKey(isoString) {
 // fall back silently to "N150 / [1,1,32,32]", so a key format change rendered
 // a confidently WRONG banner with no error. Anything unrecognised now renders
 // the raw segment, so a mistake is visible instead of plausible.
-// Longest list of failed test names spelled out in the banner.
+// Longest list of operation names spelled out per combo in the banner.
 const MAX_FAILED_SHOWN = 12;
 
 const DEVICE_LABEL = { n150: 'Wormhole N150', p100a: 'Blackhole P100a' };
 const SHAPE_LABEL = { '32x32': '[1, 1, 32, 32]', '256x256': '[1, 1, 256, 256]' };
 const DTYPE_LABEL = { bf16: 'BFLOAT16', fp32: 'FLOAT32' };
 
-const TestConfigBanner = ({ summaryStats, combo = 'bf16_32x32', comboCount = 1 }) => {
+// `missing` (from utils/missingTimings.js): supported operations with no timing in
+// the latest run, per compared combo. An op that stops producing a number is as
+// noteworthy as one that got slower, and is otherwise just a dash in its row.
+const TestConfigBanner = ({ summaryStats, combo = 'bf16_32x32', comboCount = 1, missing = [], comboLabels = {} }) => {
   const [copied, setCopied] = useState(false);
   const parts = String(combo).split('_');
   const shapeKey = parts[parts.length - 1];
@@ -45,13 +48,6 @@ const TestConfigBanner = ({ summaryStats, combo = 'bf16_32x32', comboCount = 1 }
   // In multi-combo mode the banner reflects the PRIMARY combo; a hint tells the
   // reader the table below is showing several combos side by side.
   const multi = comboCount > 1;
-
-  // Tests the harness could not time in the latest run. An op that stops
-  // producing a number is as noteworthy as one that got slower, and it is
-  // otherwise invisible: its row just shows a dash.
-  const failedNames = summaryStats?.failedTestNames || [];
-  const failedCount = Number(summaryStats?.failedTests) || 0;
-  const failedShown = failedNames.slice(0, MAX_FAILED_SHOWN).map((n) => n.replace(/^test_/, ''));
 
   const copyCommit = async (sha) => {
     try {
@@ -170,29 +166,36 @@ const TestConfigBanner = ({ summaryStats, combo = 'bf16_32x32', comboCount = 1 }
           )}
         </div>
       </div>
-      {failedCount > 0 && (
-        <p className="mt-4 pt-3 border-t border-gray-200 dark:border-slate-700 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-200">
+      {missing.length > 0 && (
+        <div className="mt-4 pt-3 border-t border-gray-200 dark:border-slate-700 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-          <span>
-            <span className="font-semibold">
-              {failedCount} of {summaryStats.totalTests} tests produced no timing in the latest run
-            </span>
-            {failedShown.length > 0 && (
-              <>
-                {': '}
-                <span className="font-mono break-words">{failedShown.join(', ')}</span>
-                {failedNames.length > failedShown.length && ` and ${failedNames.length - failedShown.length} more`}
-              </>
-            )}
-          </span>
-        </p>
+          <ul className="space-y-1">
+            {missing.map((m) => {
+              const shown = m.operations.slice(0, MAX_FAILED_SHOWN);
+              return (
+                <li key={m.combo}>
+                  <span className="font-semibold">
+                    {m.count} supported operation{m.count !== 1 ? 's' : ''} produced no timing on {m.date} ({comboLabels[m.combo] || m.combo})
+                  </span>
+                  {shown.length > 0 && (
+                    <>
+                      {': '}
+                      <span className="font-mono break-words">{shown.join(', ')}</span>
+                      {m.count > shown.length && ` and ${m.count - shown.length} more`}
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );
 };
 
-const OverviewCards = ({ summaryStats, combo, comboCount = 1 }) => {
-  return <TestConfigBanner summaryStats={summaryStats} combo={combo} comboCount={comboCount} />;
+const OverviewCards = (props) => {
+  return <TestConfigBanner {...props} />;
 };
 
 export default OverviewCards; 
