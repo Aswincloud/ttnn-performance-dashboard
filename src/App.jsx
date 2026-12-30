@@ -11,7 +11,7 @@ import {
   processOperationData,
   calculateSummaryStats,
 } from './utils/dataLoader';
-import { mapLimit } from './utils/tableUtils';
+import { mapLimit, slimDay } from './utils/tableUtils';
 import { missingTimings } from './utils/missingTimings';
 import { staleCombos } from './utils/freshness';
 import { parseDeepLink } from './utils/deepLink';
@@ -253,12 +253,10 @@ function App() {
             try {
               const response = await fetch(`${import.meta.env.BASE_URL}${file.path}`);
               if (!response.ok) throw new Error(`HTTP ${response.status}`);
-              const fileData = await response.json();
-              // Same shape check the table relies on; a truncated or foreign
-              // file is skipped instead of crashing the render.
-              if (!fileData?.metadata?.measurement_date || !Array.isArray(fileData.results)) {
-                throw new Error('unexpected file shape');
-              }
+              // Same reduction and shape check as the initial load; a truncated
+              // or foreign file is skipped instead of crashing the render.
+              const fileData = slimDay(await response.json());
+              if (!fileData) throw new Error('unexpected file shape');
               return { ...fileData, filename: file.filename, date: file.measurement_date, __combo: combo };
             } catch (error) {
               console.error(`Error loading ${file.filename}:`, error);

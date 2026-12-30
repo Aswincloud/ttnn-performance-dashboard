@@ -128,3 +128,26 @@ export function parseStored(raw, fallback, isValid) {
     return fallback;
   }
 }
+
+// One day's result file reduced to what the table and charts read, or null when
+// it does not have the expected shape (a truncated or foreign file is skipped
+// instead of crashing the render). Each raw row also carries every individual
+// run, min / max / deviation and a timestamp that nothing here uses; with the
+// full history loaded (hundreds of files x ~300 rows) dropping them frees
+// roughly a tenth of the page's memory. Rows that are not objects, or have no
+// operation name, are dropped rather than passed on to the table.
+export function slimDay(fileData) {
+  if (!fileData?.metadata?.measurement_date || typeof fileData.metadata.measurement_date !== 'string') return null;
+  if (!Array.isArray(fileData.results)) return null;
+  const results = [];
+  for (const r of fileData.results) {
+    if (!r || typeof r !== 'object' || typeof r.operation_name !== 'string') continue;
+    results.push({
+      operation_name: r.operation_name,
+      average_duration_ns: r.average_duration_ns,
+      successful_runs: r.successful_runs,
+      test_name: r.test_name,
+    });
+  }
+  return { metadata: fileData.metadata, results };
+}

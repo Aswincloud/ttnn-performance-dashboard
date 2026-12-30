@@ -9,6 +9,7 @@ import {
   maxSeriesPoints,
   compareDurations,
   parseStored,
+  slimDay,
 } from '../src/utils/tableUtils.js';
 
 test('mapLimit keeps order and never exceeds the concurrency limit', async () => {
@@ -156,4 +157,22 @@ test('parseStored falls back on missing, unparseable or invalid values', () => {
   assert.equal(parseStored('{not json', 'ns', isUnit), 'ns');
   assert.deepEqual(parseStored('"Unary"', ['Unary'], Array.isArray), ['Unary']);
   assert.deepEqual(parseStored('{"a":1}', null), { a: 1 }); // no validator: any JSON
+});
+
+test('slimDay keeps what the table reads and rejects files of the wrong shape', () => {
+  const metadata = { measurement_date: '2026-12-31T01:11:55+05:30', git_commit_id: 'abc' };
+  const row = {
+    test_name: 'test_abs', operation_name: 'abs', runs: [1, 2, 3], successful_runs: 3,
+    average_duration_ns: 2, std_deviation_ns: 1, min_duration_ns: 1, max_duration_ns: 3, timestamp: 'x',
+  };
+  const slim = slimDay({ metadata, results: [row, null, 'junk', { average_duration_ns: 5 }] });
+  assert.equal(slim.metadata, metadata);
+  // The unreadable rows are dropped, the good one loses its bulk.
+  assert.deepEqual(slim.results, [
+    { operation_name: 'abs', average_duration_ns: 2, successful_runs: 3, test_name: 'test_abs' },
+  ]);
+  for (const bad of [null, undefined, {}, [], { metadata }, { results: [] }, { metadata: {}, results: [] },
+    { metadata: { measurement_date: 20261231 }, results: [] }, { metadata, results: 'nope' }]) {
+    assert.equal(slimDay(bad), null);
+  }
 });
