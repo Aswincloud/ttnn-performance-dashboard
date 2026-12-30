@@ -1,0 +1,4431 @@
+{
+  "metadata": {
+    "measurement_date": "2026-12-31T01:11:57.348805+05:30",
+    "total_tests": 296,
+    "successful_tests": 294,
+    "failed_tests": 2,
+    "failed_test_names": [
+      "test_situ_glu",
+      "test_softcap"
+    ],
+    "rerun_mode": false,
+    "git_commit_id": "edfd99dbea72fa3acddec8251acf2e0305cddde7",
+    "sharded": true,
+    "shard_count": 1,
+    "perf_shape": "1,1,256,256",
+    "perf_dtype": "bfloat16",
+    "perf_arch": "wormhole_b0"
+  },
+  "results": [
+    {
+      "test_name": "test_abs",
+      "operation_name": "abs",
+      "runs": [
+        2754.0,
+        2735.0,
+        2659.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2716.0,
+      "std_deviation_ns": 50.269274910227224,
+      "min_duration_ns": 2659.0,
+      "max_duration_ns": 2754.0,
+      "timestamp": "2026-12-31T01:17:26.577982+05:30"
+    },
+    {
+      "test_name": "test_abs_bw",
+      "operation_name": "abs_bw",
+      "runs": [
+        3980.0,
+        4075.0,
+        4072.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4042.3333333333335,
+      "std_deviation_ns": 54.00308633155455,
+      "min_duration_ns": 3980.0,
+      "max_duration_ns": 4075.0,
+      "timestamp": "2026-12-31T01:17:26.584939+05:30"
+    },
+    {
+      "test_name": "test_acos",
+      "operation_name": "acos",
+      "runs": [
+        4697.0,
+        4734.0,
+        4639.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4690.0,
+      "std_deviation_ns": 47.885279575251516,
+      "min_duration_ns": 4639.0,
+      "max_duration_ns": 4734.0,
+      "timestamp": "2026-12-31T01:17:26.578049+05:30"
+    },
+    {
+      "test_name": "test_acos_bw",
+      "operation_name": "acos_bw",
+      "runs": [
+        5973.0,
+        5937.0,
+        5958.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5956.0,
+      "std_deviation_ns": 18.083141320025124,
+      "min_duration_ns": 5937.0,
+      "max_duration_ns": 5973.0,
+      "timestamp": "2026-12-31T01:17:26.584976+05:30"
+    },
+    {
+      "test_name": "test_acosh",
+      "operation_name": "acosh",
+      "runs": [
+        5350.0,
+        5342.0,
+        5261.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5317.666666666667,
+      "std_deviation_ns": 49.23751956926073,
+      "min_duration_ns": 5261.0,
+      "max_duration_ns": 5350.0,
+      "timestamp": "2026-12-31T01:17:26.578294+05:30"
+    },
+    {
+      "test_name": "test_acosh_bw",
+      "operation_name": "acosh_bw",
+      "runs": [
+        67268.0,
+        66618.0,
+        67049.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 66978.33333333333,
+      "std_deviation_ns": 330.71185847098576,
+      "min_duration_ns": 66618.0,
+      "max_duration_ns": 67268.0,
+      "timestamp": "2026-12-31T01:17:26.585012+05:30"
+    },
+    {
+      "test_name": "test_add",
+      "operation_name": "add",
+      "runs": [
+        3834.0,
+        3629.0,
+        3763.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3742.0,
+      "std_deviation_ns": 104.10091258005379,
+      "min_duration_ns": 3629.0,
+      "max_duration_ns": 3834.0,
+      "timestamp": "2026-12-31T01:17:26.581808+05:30"
+    },
+    {
+      "test_name": "test_add_",
+      "operation_name": "add_",
+      "runs": [
+        3795.0,
+        3755.0,
+        3614.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3721.3333333333335,
+      "std_deviation_ns": 95.08066750572029,
+      "min_duration_ns": 3614.0,
+      "max_duration_ns": 3795.0,
+      "timestamp": "2026-12-31T01:17:26.583276+05:30"
+    },
+    {
+      "test_name": "test_add_bw",
+      "operation_name": "add_bw",
+      "runs": [
+        3523.0,
+        3494.0,
+        3474.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3497.0,
+      "std_deviation_ns": 24.63736998950984,
+      "min_duration_ns": 3474.0,
+      "max_duration_ns": 3523.0,
+      "timestamp": "2026-12-31T01:17:26.588032+05:30"
+    },
+    {
+      "test_name": "test_addalpha",
+      "operation_name": "addalpha",
+      "runs": [
+        4160.0,
+        4062.0,
+        4192.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4138.0,
+      "std_deviation_ns": 67.7347768875044,
+      "min_duration_ns": 4062.0,
+      "max_duration_ns": 4192.0,
+      "timestamp": "2026-12-31T01:17:26.583166+05:30"
+    },
+    {
+      "test_name": "test_addalpha_bw",
+      "operation_name": "addalpha_bw",
+      "runs": [
+        7584.0,
+        7438.0,
+        7632.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7551.333333333333,
+      "std_deviation_ns": 101.04124570359045,
+      "min_duration_ns": 7438.0,
+      "max_duration_ns": 7632.0,
+      "timestamp": "2026-12-31T01:17:26.588700+05:30"
+    },
+    {
+      "test_name": "test_addcdiv",
+      "operation_name": "addcdiv",
+      "runs": [
+        5587.0,
+        5612.0,
+        5746.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5648.333333333333,
+      "std_deviation_ns": 85.50048732804588,
+      "min_duration_ns": 5587.0,
+      "max_duration_ns": 5746.0,
+      "timestamp": "2026-12-31T01:17:26.584272+05:30"
+    },
+    {
+      "test_name": "test_addcdiv_bw",
+      "operation_name": "addcdiv_bw",
+      "runs": [
+        59648.0,
+        59906.0,
+        59371.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 59641.666666666664,
+      "std_deviation_ns": 267.55622462079504,
+      "min_duration_ns": 59371.0,
+      "max_duration_ns": 59906.0,
+      "timestamp": "2026-12-31T01:17:26.588770+05:30"
+    },
+    {
+      "test_name": "test_addcmul",
+      "operation_name": "addcmul",
+      "runs": [
+        4734.0,
+        4998.0,
+        4898.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4876.666666666667,
+      "std_deviation_ns": 133.28665849714042,
+      "min_duration_ns": 4734.0,
+      "max_duration_ns": 4998.0,
+      "timestamp": "2026-12-31T01:17:26.584307+05:30"
+    },
+    {
+      "test_name": "test_addcmul_bw",
+      "operation_name": "addcmul_bw",
+      "runs": [
+        19427.0,
+        19282.0,
+        19388.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 19365.666666666668,
+      "std_deviation_ns": 75.03554713156514,
+      "min_duration_ns": 19282.0,
+      "max_duration_ns": 19427.0,
+      "timestamp": "2026-12-31T01:17:26.588805+05:30"
+    },
+    {
+      "test_name": "test_angle",
+      "operation_name": "angle",
+      "runs": [
+        7977.0,
+        7964.0,
+        7786.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7909.0,
+      "std_deviation_ns": 106.71925786848408,
+      "min_duration_ns": 7786.0,
+      "max_duration_ns": 7977.0,
+      "timestamp": "2026-12-31T01:17:26.584789+05:30"
+    },
+    {
+      "test_name": "test_angle_bw",
+      "operation_name": "angle_bw",
+      "runs": [
+        73345.0,
+        72927.0,
+        73185.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 73152.33333333333,
+      "std_deviation_ns": 210.90598221324433,
+      "min_duration_ns": 72927.0,
+      "max_duration_ns": 73345.0,
+      "timestamp": "2026-12-31T01:17:26.590366+05:30"
+    },
+    {
+      "test_name": "test_asin",
+      "operation_name": "asin",
+      "runs": [
+        4339.0,
+        4458.0,
+        4425.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4407.333333333333,
+      "std_deviation_ns": 61.43560314128391,
+      "min_duration_ns": 4339.0,
+      "max_duration_ns": 4458.0,
+      "timestamp": "2026-12-31T01:17:26.578093+05:30"
+    },
+    {
+      "test_name": "test_asin_bw",
+      "operation_name": "asin_bw",
+      "runs": [
+        5519.0,
+        5498.0,
+        5435.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5484.0,
+      "std_deviation_ns": 43.71498598878879,
+      "min_duration_ns": 5435.0,
+      "max_duration_ns": 5519.0,
+      "timestamp": "2026-12-31T01:17:26.585047+05:30"
+    },
+    {
+      "test_name": "test_asinh",
+      "operation_name": "asinh",
+      "runs": [
+        8133.0,
+        7904.0,
+        7964.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 8000.333333333333,
+      "std_deviation_ns": 118.74482444861896,
+      "min_duration_ns": 7904.0,
+      "max_duration_ns": 8133.0,
+      "timestamp": "2026-12-31T01:17:26.578135+05:30"
+    },
+    {
+      "test_name": "test_asinh_bw",
+      "operation_name": "asinh_bw",
+      "runs": [
+        5842.0,
+        5861.0,
+        5986.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5896.333333333333,
+      "std_deviation_ns": 78.23255929172542,
+      "min_duration_ns": 5842.0,
+      "max_duration_ns": 5986.0,
+      "timestamp": "2026-12-31T01:17:26.585083+05:30"
+    },
+    {
+      "test_name": "test_assign",
+      "operation_name": "assign",
+      "runs": [
+        2050.0,
+        2144.0,
+        2181.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2125.0,
+      "std_deviation_ns": 67.53517601961218,
+      "min_duration_ns": 2050.0,
+      "max_duration_ns": 2181.0,
+      "timestamp": "2026-12-31T01:17:26.584096+05:30"
+    },
+    {
+      "test_name": "test_atan",
+      "operation_name": "atan",
+      "runs": [
+        4152.0,
+        4354.0,
+        4297.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4267.666666666667,
+      "std_deviation_ns": 104.1457312295292,
+      "min_duration_ns": 4152.0,
+      "max_duration_ns": 4354.0,
+      "timestamp": "2026-12-31T01:17:26.578176+05:30"
+    },
+    {
+      "test_name": "test_atan2",
+      "operation_name": "atan2",
+      "runs": [
+        5308.0,
+        5355.0,
+        5535.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5399.333333333333,
+      "std_deviation_ns": 119.81791741360443,
+      "min_duration_ns": 5308.0,
+      "max_duration_ns": 5535.0,
+      "timestamp": "2026-12-31T01:17:26.582304+05:30"
+    },
+    {
+      "test_name": "test_atan2_bw",
+      "operation_name": "atan2_bw",
+      "runs": [
+        43191.0,
+        42371.0,
+        42628.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 42730.0,
+      "std_deviation_ns": 419.4079159958715,
+      "min_duration_ns": 42371.0,
+      "max_duration_ns": 43191.0,
+      "timestamp": "2026-12-31T01:17:26.588068+05:30"
+    },
+    {
+      "test_name": "test_atan_bw",
+      "operation_name": "atan_bw",
+      "runs": [
+        7771.0,
+        7807.0,
+        8181.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7919.666666666667,
+      "std_deviation_ns": 227.03597365469054,
+      "min_duration_ns": 7771.0,
+      "max_duration_ns": 8181.0,
+      "timestamp": "2026-12-31T01:17:26.585118+05:30"
+    },
+    {
+      "test_name": "test_atanh",
+      "operation_name": "atanh",
+      "runs": [
+        4915.0,
+        4850.0,
+        4947.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4904.0,
+      "std_deviation_ns": 49.42671342502959,
+      "min_duration_ns": 4850.0,
+      "max_duration_ns": 4947.0,
+      "timestamp": "2026-12-31T01:17:26.578216+05:30"
+    },
+    {
+      "test_name": "test_atanh_bw",
+      "operation_name": "atanh_bw",
+      "runs": [
+        6868.0,
+        6997.0,
+        6937.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6934.0,
+      "std_deviation_ns": 64.55230437405004,
+      "min_duration_ns": 6868.0,
+      "max_duration_ns": 6997.0,
+      "timestamp": "2026-12-31T01:17:26.585153+05:30"
+    },
+    {
+      "test_name": "test_bias_gelu",
+      "operation_name": "bias_gelu",
+      "runs": [
+        6654.0,
+        6699.0,
+        6882.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6745.0,
+      "std_deviation_ns": 120.76009274590675,
+      "min_duration_ns": 6654.0,
+      "max_duration_ns": 6882.0,
+      "timestamp": "2026-12-31T01:17:26.583131+05:30"
+    },
+    {
+      "test_name": "test_bias_gelu_",
+      "operation_name": "bias_gelu_",
+      "runs": [
+        6626.0,
+        6648.0,
+        6656.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6643.333333333333,
+      "std_deviation_ns": 15.534906930308058,
+      "min_duration_ns": 6626.0,
+      "max_duration_ns": 6656.0,
+      "timestamp": "2026-12-31T01:17:26.584025+05:30"
+    },
+    {
+      "test_name": "test_bias_gelu_bw",
+      "operation_name": "bias_gelu_bw",
+      "runs": [
+        12419.0,
+        12302.0,
+        12333.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 12351.333333333334,
+      "std_deviation_ns": 60.61627944152737,
+      "min_duration_ns": 12302.0,
+      "max_duration_ns": 12419.0,
+      "timestamp": "2026-12-31T01:17:26.588103+05:30"
+    },
+    {
+      "test_name": "test_bitcast",
+      "operation_name": "bitcast",
+      "runs": [
+        2564.0,
+        2537.0,
+        2613.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2571.3333333333335,
+      "std_deviation_ns": 38.52704677669096,
+      "min_duration_ns": 2537.0,
+      "max_duration_ns": 2613.0,
+      "timestamp": "2026-12-31T01:17:26.589693+05:30"
+    },
+    {
+      "test_name": "test_bitwise_and",
+      "operation_name": "bitwise_and",
+      "runs": [
+        6087.0,
+        6030.0,
+        6079.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6065.333333333333,
+      "std_deviation_ns": 30.859898466024372,
+      "min_duration_ns": 6030.0,
+      "max_duration_ns": 6087.0,
+      "timestamp": "2026-12-31T01:17:26.582725+05:30"
+    },
+    {
+      "test_name": "test_bitwise_left_shift",
+      "operation_name": "bitwise_left_shift",
+      "runs": [
+        6023.0,
+        5962.0,
+        6167.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6050.666666666667,
+      "std_deviation_ns": 105.26316228070166,
+      "min_duration_ns": 5962.0,
+      "max_duration_ns": 6167.0,
+      "timestamp": "2026-12-31T01:17:26.589204+05:30"
+    },
+    {
+      "test_name": "test_bitwise_not",
+      "operation_name": "bitwise_not",
+      "runs": [
+        3843.0,
+        3964.0,
+        4001.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3936.0,
+      "std_deviation_ns": 82.63776376451628,
+      "min_duration_ns": 3843.0,
+      "max_duration_ns": 4001.0,
+      "timestamp": "2026-12-31T01:17:26.579853+05:30"
+    },
+    {
+      "test_name": "test_bitwise_or",
+      "operation_name": "bitwise_or",
+      "runs": [
+        5943.0,
+        6117.0,
+        5845.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5968.333333333333,
+      "std_deviation_ns": 137.75824234263928,
+      "min_duration_ns": 5845.0,
+      "max_duration_ns": 6117.0,
+      "timestamp": "2026-12-31T01:17:26.582761+05:30"
+    },
+    {
+      "test_name": "test_bitwise_right_shift",
+      "operation_name": "bitwise_right_shift",
+      "runs": [
+        6210.0,
+        6300.0,
+        6431.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6313.666666666667,
+      "std_deviation_ns": 111.13205358191368,
+      "min_duration_ns": 6210.0,
+      "max_duration_ns": 6431.0,
+      "timestamp": "2026-12-31T01:17:26.589239+05:30"
+    },
+    {
+      "test_name": "test_bitwise_xor",
+      "operation_name": "bitwise_xor",
+      "runs": [
+        6010.0,
+        6185.0,
+        6212.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6135.666666666667,
+      "std_deviation_ns": 109.66464030549379,
+      "min_duration_ns": 6010.0,
+      "max_duration_ns": 6212.0,
+      "timestamp": "2026-12-31T01:17:26.582797+05:30"
+    },
+    {
+      "test_name": "test_cbrt",
+      "operation_name": "cbrt",
+      "runs": [
+        3298.0,
+        3309.0,
+        3234.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3280.3333333333335,
+      "std_deviation_ns": 40.5010287935175,
+      "min_duration_ns": 3234.0,
+      "max_duration_ns": 3309.0,
+      "timestamp": "2026-12-31T01:17:26.580200+05:30"
+    },
+    {
+      "test_name": "test_ceil",
+      "operation_name": "ceil",
+      "runs": [
+        3082.0,
+        2967.0,
+        3065.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3038.0,
+      "std_deviation_ns": 62.07253821135398,
+      "min_duration_ns": 2967.0,
+      "max_duration_ns": 3082.0,
+      "timestamp": "2026-12-31T01:17:26.579934+05:30"
+    },
+    {
+      "test_name": "test_ceil_bw",
+      "operation_name": "ceil_bw",
+      "runs": [
+        2796.0,
+        2578.0,
+        2647.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2673.6666666666665,
+      "std_deviation_ns": 111.41962723565958,
+      "min_duration_ns": 2578.0,
+      "max_duration_ns": 2796.0,
+      "timestamp": "2026-12-31T01:17:26.585189+05:30"
+    },
+    {
+      "test_name": "test_celu",
+      "operation_name": "celu",
+      "runs": [
+        3967.0,
+        3984.0,
+        3966.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3972.3333333333335,
+      "std_deviation_ns": 10.115993936995679,
+      "min_duration_ns": 3966.0,
+      "max_duration_ns": 3984.0,
+      "timestamp": "2026-12-31T01:17:26.580457+05:30"
+    },
+    {
+      "test_name": "test_celu_bw",
+      "operation_name": "celu_bw",
+      "runs": [
+        7121.0,
+        7199.0,
+        7016.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7112.0,
+      "std_deviation_ns": 91.8313671900838,
+      "min_duration_ns": 7016.0,
+      "max_duration_ns": 7199.0,
+      "timestamp": "2026-12-31T01:17:26.589837+05:30"
+    },
+    {
+      "test_name": "test_clamp",
+      "operation_name": "clamp",
+      "runs": [
+        2843.0,
+        3222.0,
+        2984.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3016.3333333333335,
+      "std_deviation_ns": 191.55765015611706,
+      "min_duration_ns": 2843.0,
+      "max_duration_ns": 3222.0,
+      "timestamp": "2026-12-31T01:17:26.580878+05:30"
+    },
+    {
+      "test_name": "test_clamp_bw",
+      "operation_name": "clamp_bw",
+      "runs": [
+        19576.0,
+        19668.0,
+        19354.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 19532.666666666668,
+      "std_deviation_ns": 161.4228401848181,
+      "min_duration_ns": 19354.0,
+      "max_duration_ns": 19668.0,
+      "timestamp": "2026-12-31T01:17:26.589908+05:30"
+    },
+    {
+      "test_name": "test_clamped_silu_glu",
+      "operation_name": "clamped_silu_glu",
+      "runs": [
+        6579.0,
+        6372.0,
+        6473.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6474.666666666667,
+      "std_deviation_ns": 103.51006392295066,
+      "min_duration_ns": 6372.0,
+      "max_duration_ns": 6579.0,
+      "timestamp": "2026-12-31T01:17:26.589534+05:30"
+    },
+    {
+      "test_name": "test_clip",
+      "operation_name": "clip",
+      "runs": [
+        3056.0,
+        2992.0,
+        2999.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3015.6666666666665,
+      "std_deviation_ns": 35.10460558578223,
+      "min_duration_ns": 2992.0,
+      "max_duration_ns": 3056.0,
+      "timestamp": "2026-12-31T01:17:26.580842+05:30"
+    },
+    {
+      "test_name": "test_clip_binary",
+      "operation_name": "clip_binary",
+      "runs": [
+        11431.0,
+        11814.0,
+        11593.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 11612.666666666666,
+      "std_deviation_ns": 192.2559058477355,
+      "min_duration_ns": 11431.0,
+      "max_duration_ns": 11814.0,
+      "timestamp": "2026-12-31T01:17:26.584166+05:30"
+    },
+    {
+      "test_name": "test_clip_bw",
+      "operation_name": "clip_bw",
+      "runs": [
+        19757.0,
+        19699.0,
+        19544.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 19666.666666666668,
+      "std_deviation_ns": 110.11963191608177,
+      "min_duration_ns": 19544.0,
+      "max_duration_ns": 19757.0,
+      "timestamp": "2026-12-31T01:17:26.589942+05:30"
+    },
+    {
+      "test_name": "test_complex_recip",
+      "operation_name": "complex_recip",
+      "runs": [
+        46461.0,
+        46827.0,
+        46418.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 46568.666666666664,
+      "std_deviation_ns": 224.75393952794985,
+      "min_duration_ns": 46418.0,
+      "max_duration_ns": 46827.0,
+      "timestamp": "2026-12-31T01:17:26.584898+05:30"
+    },
+    {
+      "test_name": "test_concat_bw",
+      "operation_name": "concat_bw",
+      "runs": [
+        8444.0,
+        8472.0,
+        8638.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 8518.0,
+      "std_deviation_ns": 104.86181383134664,
+      "min_duration_ns": 8444.0,
+      "max_duration_ns": 8638.0,
+      "timestamp": "2026-12-31T01:17:26.590331+05:30"
+    },
+    {
+      "test_name": "test_conj",
+      "operation_name": "conj",
+      "runs": [
+        3770.0,
+        4129.0,
+        3968.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3955.6666666666665,
+      "std_deviation_ns": 179.81750007530783,
+      "min_duration_ns": 3770.0,
+      "max_duration_ns": 4129.0,
+      "timestamp": "2026-12-31T01:17:26.584824+05:30"
+    },
+    {
+      "test_name": "test_cos",
+      "operation_name": "cos",
+      "runs": [
+        3565.0,
+        3478.0,
+        3596.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3546.3333333333335,
+      "std_deviation_ns": 61.17461347105786,
+      "min_duration_ns": 3478.0,
+      "max_duration_ns": 3596.0,
+      "timestamp": "2026-12-31T01:17:26.578256+05:30"
+    },
+    {
+      "test_name": "test_cos_bw",
+      "operation_name": "cos_bw",
+      "runs": [
+        10355.0,
+        10434.0,
+        10240.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 10343.0,
+      "std_deviation_ns": 97.5551126287085,
+      "min_duration_ns": 10240.0,
+      "max_duration_ns": 10434.0,
+      "timestamp": "2026-12-31T01:17:26.585226+05:30"
+    },
+    {
+      "test_name": "test_cosh",
+      "operation_name": "cosh",
+      "runs": [
+        3895.0,
+        3876.0,
+        3941.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3904.0,
+      "std_deviation_ns": 33.421549934136806,
+      "min_duration_ns": 3876.0,
+      "max_duration_ns": 3941.0,
+      "timestamp": "2026-12-31T01:17:26.580126+05:30"
+    },
+    {
+      "test_name": "test_cosh_bw",
+      "operation_name": "cosh_bw",
+      "runs": [
+        8861.0,
+        9135.0,
+        9044.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 9013.333333333334,
+      "std_deviation_ns": 139.55046876787384,
+      "min_duration_ns": 8861.0,
+      "max_duration_ns": 9135.0,
+      "timestamp": "2026-12-31T01:17:26.585263+05:30"
+    },
+    {
+      "test_name": "test_cumprod",
+      "operation_name": "cumprod",
+      "runs": [
+        6901.0,
+        6534.0,
+        6708.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6714.333333333333,
+      "std_deviation_ns": 183.58195263514693,
+      "min_duration_ns": 6534.0,
+      "max_duration_ns": 6901.0,
+      "timestamp": "2026-12-31T01:17:26.584754+05:30"
+    },
+    {
+      "test_name": "test_cumsum",
+      "operation_name": "cumsum",
+      "runs": [
+        6892.0,
+        6513.0,
+        6906.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6770.333333333333,
+      "std_deviation_ns": 222.96711267210088,
+      "min_duration_ns": 6513.0,
+      "max_duration_ns": 6906.0,
+      "timestamp": "2026-12-31T01:17:26.584718+05:30"
+    },
+    {
+      "test_name": "test_deg2rad",
+      "operation_name": "deg2rad",
+      "runs": [
+        2716.0,
+        2706.0,
+        2749.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2723.6666666666665,
+      "std_deviation_ns": 22.501851775650227,
+      "min_duration_ns": 2706.0,
+      "max_duration_ns": 2749.0,
+      "timestamp": "2026-12-31T01:17:26.580568+05:30"
+    },
+    {
+      "test_name": "test_deg2rad_bw",
+      "operation_name": "deg2rad_bw",
+      "runs": [
+        5389.0,
+        5427.0,
+        5500.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5438.666666666667,
+      "std_deviation_ns": 56.41217362709341,
+      "min_duration_ns": 5389.0,
+      "max_duration_ns": 5500.0,
+      "timestamp": "2026-12-31T01:17:26.585300+05:30"
+    },
+    {
+      "test_name": "test_dequantize",
+      "operation_name": "dequantize",
+      "runs": [
+        7883.0,
+        7865.0,
+        8020.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7922.666666666667,
+      "std_deviation_ns": 84.77224388520887,
+      "min_duration_ns": 7865.0,
+      "max_duration_ns": 8020.0,
+      "timestamp": "2026-12-31T01:17:26.589766+05:30"
+    },
+    {
+      "test_name": "test_digamma",
+      "operation_name": "digamma",
+      "runs": [
+        6785.0,
+        7183.0,
+        6939.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6969.0,
+      "std_deviation_ns": 200.6888138387389,
+      "min_duration_ns": 6785.0,
+      "max_duration_ns": 7183.0,
+      "timestamp": "2026-12-31T01:17:26.581132+05:30"
+    },
+    {
+      "test_name": "test_digamma_bw",
+      "operation_name": "digamma_bw",
+      "runs": [
+        48425.0,
+        48603.0,
+        48292.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 48440.0,
+      "std_deviation_ns": 156.0416611036937,
+      "min_duration_ns": 48292.0,
+      "max_duration_ns": 48603.0,
+      "timestamp": "2026-12-31T01:17:26.585335+05:30"
+    },
+    {
+      "test_name": "test_div",
+      "operation_name": "div",
+      "runs": [
+        4955.0,
+        4935.0,
+        4925.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4938.333333333333,
+      "std_deviation_ns": 15.275252316519467,
+      "min_duration_ns": 4925.0,
+      "max_duration_ns": 4955.0,
+      "timestamp": "2026-12-31T01:17:26.588917+05:30"
+    },
+    {
+      "test_name": "test_div_",
+      "operation_name": "div_",
+      "runs": [
+        4970.0,
+        5000.0,
+        4969.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4979.666666666667,
+      "std_deviation_ns": 17.61628034896508,
+      "min_duration_ns": 4969.0,
+      "max_duration_ns": 5000.0,
+      "timestamp": "2026-12-31T01:17:26.583506+05:30"
+    },
+    {
+      "test_name": "test_div_bw",
+      "operation_name": "div_bw",
+      "runs": [
+        6293.0,
+        6406.0,
+        6370.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6356.333333333333,
+      "std_deviation_ns": 57.72636601530824,
+      "min_duration_ns": 6293.0,
+      "max_duration_ns": 6406.0,
+      "timestamp": "2026-12-31T01:17:26.588138+05:30"
+    },
+    {
+      "test_name": "test_div_no_nan",
+      "operation_name": "div_no_nan",
+      "runs": [
+        11859.0,
+        11512.0,
+        11597.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 11656.0,
+      "std_deviation_ns": 180.86735471057236,
+      "min_duration_ns": 11512.0,
+      "max_duration_ns": 11859.0,
+      "timestamp": "2026-12-31T01:17:26.588956+05:30"
+    },
+    {
+      "test_name": "test_div_no_nan_bw",
+      "operation_name": "div_no_nan_bw",
+      "runs": [
+        17388.0,
+        17426.0,
+        17187.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 17333.666666666668,
+      "std_deviation_ns": 128.43026642241824,
+      "min_duration_ns": 17187.0,
+      "max_duration_ns": 17426.0,
+      "timestamp": "2026-12-31T01:17:26.590296+05:30"
+    },
+    {
+      "test_name": "test_divide",
+      "operation_name": "divide",
+      "runs": [
+        5065.0,
+        5078.0,
+        4928.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5023.666666666667,
+      "std_deviation_ns": 83.10435207215885,
+      "min_duration_ns": 4928.0,
+      "max_duration_ns": 5078.0,
+      "timestamp": "2026-12-31T01:17:26.581924+05:30"
+    },
+    {
+      "test_name": "test_divide_",
+      "operation_name": "divide_",
+      "runs": [
+        5046.0,
+        4909.0,
+        5000.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4985.0,
+      "std_deviation_ns": 69.72087205421343,
+      "min_duration_ns": 4909.0,
+      "max_duration_ns": 5046.0,
+      "timestamp": "2026-12-31T01:17:26.583382+05:30"
+    },
+    {
+      "test_name": "test_elu",
+      "operation_name": "elu",
+      "runs": [
+        3365.0,
+        3506.0,
+        3463.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3444.6666666666665,
+      "std_deviation_ns": 72.26571340084683,
+      "min_duration_ns": 3365.0,
+      "max_duration_ns": 3506.0,
+      "timestamp": "2026-12-31T01:17:26.580950+05:30"
+    },
+    {
+      "test_name": "test_elu_bw",
+      "operation_name": "elu_bw",
+      "runs": [
+        7053.0,
+        7150.0,
+        7154.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7119.0,
+      "std_deviation_ns": 57.19265687131522,
+      "min_duration_ns": 7053.0,
+      "max_duration_ns": 7154.0,
+      "timestamp": "2026-12-31T01:17:26.589873+05:30"
+    },
+    {
+      "test_name": "test_eq",
+      "operation_name": "eq",
+      "runs": [
+        4152.0,
+        4038.0,
+        4063.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4084.3333333333335,
+      "std_deviation_ns": 59.91939029507338,
+      "min_duration_ns": 4038.0,
+      "max_duration_ns": 4152.0,
+      "timestamp": "2026-12-31T01:17:26.582037+05:30"
+    },
+    {
+      "test_name": "test_eq_",
+      "operation_name": "eq_",
+      "runs": [
+        4062.0,
+        4052.0,
+        4033.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4049.0,
+      "std_deviation_ns": 14.730919862656235,
+      "min_duration_ns": 4033.0,
+      "max_duration_ns": 4062.0,
+      "timestamp": "2026-12-31T01:17:26.583648+05:30"
+    },
+    {
+      "test_name": "test_eqz",
+      "operation_name": "eqz",
+      "runs": [
+        2818.0,
+        2776.0,
+        2906.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2833.3333333333335,
+      "std_deviation_ns": 66.34254542398364,
+      "min_duration_ns": 2776.0,
+      "max_duration_ns": 2906.0,
+      "timestamp": "2026-12-31T01:17:26.580010+05:30"
+    },
+    {
+      "test_name": "test_erf",
+      "operation_name": "erf",
+      "runs": [
+        3330.0,
+        3596.0,
+        3425.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3450.3333333333335,
+      "std_deviation_ns": 134.79737880735416,
+      "min_duration_ns": 3330.0,
+      "max_duration_ns": 3596.0,
+      "timestamp": "2026-12-31T01:17:26.579470+05:30"
+    },
+    {
+      "test_name": "test_erf_bw",
+      "operation_name": "erf_bw",
+      "runs": [
+        5509.0,
+        5478.0,
+        5527.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5504.666666666667,
+      "std_deviation_ns": 24.78574859336174,
+      "min_duration_ns": 5478.0,
+      "max_duration_ns": 5527.0,
+      "timestamp": "2026-12-31T01:17:26.585371+05:30"
+    },
+    {
+      "test_name": "test_erfc",
+      "operation_name": "erfc",
+      "runs": [
+        5693.0,
+        5750.0,
+        5777.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5740.0,
+      "std_deviation_ns": 42.883563284783136,
+      "min_duration_ns": 5693.0,
+      "max_duration_ns": 5777.0,
+      "timestamp": "2026-12-31T01:17:26.579508+05:30"
+    },
+    {
+      "test_name": "test_erfc_bw",
+      "operation_name": "erfc_bw",
+      "runs": [
+        18467.0,
+        18914.0,
+        18605.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 18662.0,
+      "std_deviation_ns": 228.8864347225497,
+      "min_duration_ns": 18467.0,
+      "max_duration_ns": 18914.0,
+      "timestamp": "2026-12-31T01:17:26.585407+05:30"
+    },
+    {
+      "test_name": "test_erfinv",
+      "operation_name": "erfinv",
+      "runs": [
+        5197.0,
+        5229.0,
+        5097.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5174.333333333333,
+      "std_deviation_ns": 68.85734044626857,
+      "min_duration_ns": 5097.0,
+      "max_duration_ns": 5229.0,
+      "timestamp": "2026-12-31T01:17:26.578341+05:30"
+    },
+    {
+      "test_name": "test_erfinv_bw",
+      "operation_name": "erfinv_bw",
+      "runs": [
+        7859.0,
+        7780.0,
+        7725.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7788.0,
+      "std_deviation_ns": 67.35725647619564,
+      "min_duration_ns": 7725.0,
+      "max_duration_ns": 7859.0,
+      "timestamp": "2026-12-31T01:17:26.585443+05:30"
+    },
+    {
+      "test_name": "test_exp",
+      "operation_name": "exp",
+      "runs": [
+        3245.0,
+        3255.0,
+        3253.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3251.0,
+      "std_deviation_ns": 5.291502622129181,
+      "min_duration_ns": 3245.0,
+      "max_duration_ns": 3255.0,
+      "timestamp": "2026-12-31T01:17:26.579404+05:30"
+    },
+    {
+      "test_name": "test_exp2",
+      "operation_name": "exp2",
+      "runs": [
+        3179.0,
+        3211.0,
+        3256.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3215.3333333333335,
+      "std_deviation_ns": 38.68246803570492,
+      "min_duration_ns": 3179.0,
+      "max_duration_ns": 3256.0,
+      "timestamp": "2026-12-31T01:17:26.578386+05:30"
+    },
+    {
+      "test_name": "test_exp2_bw",
+      "operation_name": "exp2_bw",
+      "runs": [
+        5265.0,
+        5312.0,
+        5362.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5313.0,
+      "std_deviation_ns": 48.507731342539614,
+      "min_duration_ns": 5265.0,
+      "max_duration_ns": 5362.0,
+      "timestamp": "2026-12-31T01:17:26.585514+05:30"
+    },
+    {
+      "test_name": "test_exp_bw",
+      "operation_name": "exp_bw",
+      "runs": [
+        5228.0,
+        5281.0,
+        5297.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5268.666666666667,
+      "std_deviation_ns": 36.11555528208494,
+      "min_duration_ns": 5228.0,
+      "max_duration_ns": 5297.0,
+      "timestamp": "2026-12-31T01:17:26.585479+05:30"
+    },
+    {
+      "test_name": "test_expm1",
+      "operation_name": "expm1",
+      "runs": [
+        3889.0,
+        3835.0,
+        3760.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3828.0,
+      "std_deviation_ns": 64.78425734698207,
+      "min_duration_ns": 3760.0,
+      "max_duration_ns": 3889.0,
+      "timestamp": "2026-12-31T01:17:26.578427+05:30"
+    },
+    {
+      "test_name": "test_expm1_bw",
+      "operation_name": "expm1_bw",
+      "runs": [
+        5318.0,
+        5305.0,
+        5365.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5329.333333333333,
+      "std_deviation_ns": 31.564748269760262,
+      "min_duration_ns": 5305.0,
+      "max_duration_ns": 5365.0,
+      "timestamp": "2026-12-31T01:17:26.585550+05:30"
+    },
+    {
+      "test_name": "test_fill",
+      "operation_name": "fill",
+      "runs": [
+        2669.0,
+        2605.0,
+        2817.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2697.0,
+      "std_deviation_ns": 108.7382177525455,
+      "min_duration_ns": 2605.0,
+      "max_duration_ns": 2817.0,
+      "timestamp": "2026-12-31T01:17:26.581354+05:30"
+    },
+    {
+      "test_name": "test_fill_bw",
+      "operation_name": "fill_bw",
+      "runs": [
+        2558.0,
+        2606.0,
+        2786.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2650.0,
+      "std_deviation_ns": 120.19983361053376,
+      "min_duration_ns": 2558.0,
+      "max_duration_ns": 2786.0,
+      "timestamp": "2026-12-31T01:17:26.586923+05:30"
+    },
+    {
+      "test_name": "test_fill_zero_bw",
+      "operation_name": "fill_zero_bw",
+      "runs": [
+        2475.0,
+        2654.0,
+        2687.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2605.3333333333335,
+      "std_deviation_ns": 114.0716149326086,
+      "min_duration_ns": 2475.0,
+      "max_duration_ns": 2687.0,
+      "timestamp": "2026-12-31T01:17:26.586961+05:30"
+    },
+    {
+      "test_name": "test_floor",
+      "operation_name": "floor",
+      "runs": [
+        3045.0,
+        3115.0,
+        3228.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3129.3333333333335,
+      "std_deviation_ns": 92.33814668561057,
+      "min_duration_ns": 3045.0,
+      "max_duration_ns": 3228.0,
+      "timestamp": "2026-12-31T01:17:26.579891+05:30"
+    },
+    {
+      "test_name": "test_floor_bw",
+      "operation_name": "floor_bw",
+      "runs": [
+        2604.0,
+        2579.0,
+        2568.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2583.6666666666665,
+      "std_deviation_ns": 18.44812546936228,
+      "min_duration_ns": 2568.0,
+      "max_duration_ns": 2604.0,
+      "timestamp": "2026-12-31T01:17:26.585585+05:30"
+    },
+    {
+      "test_name": "test_floor_div",
+      "operation_name": "floor_div",
+      "runs": [
+        26287.0,
+        26212.0,
+        26058.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 26185.666666666668,
+      "std_deviation_ns": 116.74901855404752,
+      "min_duration_ns": 26058.0,
+      "max_duration_ns": 26287.0,
+      "timestamp": "2026-12-31T01:17:26.588992+05:30"
+    },
+    {
+      "test_name": "test_fmod",
+      "operation_name": "fmod",
+      "runs": [
+        5434.0,
+        5600.0,
+        5562.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5532.0,
+      "std_deviation_ns": 86.97125962063559,
+      "min_duration_ns": 5434.0,
+      "max_duration_ns": 5600.0,
+      "timestamp": "2026-12-31T01:17:26.582600+05:30"
+    },
+    {
+      "test_name": "test_fmod_bw",
+      "operation_name": "fmod_bw",
+      "runs": [
+        20881.0,
+        20918.0,
+        20383.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 20727.333333333332,
+      "std_deviation_ns": 298.77472003724364,
+      "min_duration_ns": 20383.0,
+      "max_duration_ns": 20918.0,
+      "timestamp": "2026-12-31T01:17:26.588173+05:30"
+    },
+    {
+      "test_name": "test_frac",
+      "operation_name": "frac",
+      "runs": [
+        2969.0,
+        2997.0,
+        2813.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2926.3333333333335,
+      "std_deviation_ns": 99.14299437344695,
+      "min_duration_ns": 2813.0,
+      "max_duration_ns": 2997.0,
+      "timestamp": "2026-12-31T01:17:26.580726+05:30"
+    },
+    {
+      "test_name": "test_gcd",
+      "operation_name": "gcd",
+      "runs": [
+        14012.0,
+        14069.0,
+        13994.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 14025.0,
+      "std_deviation_ns": 39.153543900903784,
+      "min_duration_ns": 13994.0,
+      "max_duration_ns": 14069.0,
+      "timestamp": "2026-12-31T01:17:26.589062+05:30"
+    },
+    {
+      "test_name": "test_ge",
+      "operation_name": "ge",
+      "runs": [
+        4217.0,
+        4265.0,
+        4311.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4264.333333333333,
+      "std_deviation_ns": 47.00354596552619,
+      "min_duration_ns": 4217.0,
+      "max_duration_ns": 4311.0,
+      "timestamp": "2026-12-31T01:17:26.582121+05:30"
+    },
+    {
+      "test_name": "test_ge_",
+      "operation_name": "ge_",
+      "runs": [
+        4218.0,
+        4253.0,
+        4300.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4257.0,
+      "std_deviation_ns": 41.14608122288197,
+      "min_duration_ns": 4218.0,
+      "max_duration_ns": 4300.0,
+      "timestamp": "2026-12-31T01:17:26.583732+05:30"
+    },
+    {
+      "test_name": "test_geglu",
+      "operation_name": "geglu",
+      "runs": [
+        12684.0,
+        12424.0,
+        12411.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 12506.333333333334,
+      "std_deviation_ns": 154.00108224727947,
+      "min_duration_ns": 12411.0,
+      "max_duration_ns": 12684.0,
+      "timestamp": "2026-12-31T01:17:26.581462+05:30"
+    },
+    {
+      "test_name": "test_gelu",
+      "operation_name": "gelu",
+      "runs": [
+        5568.0,
+        5435.0,
+        5472.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5491.666666666667,
+      "std_deviation_ns": 68.64643714959527,
+      "min_duration_ns": 5435.0,
+      "max_duration_ns": 5568.0,
+      "timestamp": "2026-12-31T01:17:26.579544+05:30"
+    },
+    {
+      "test_name": "test_gelu_bw",
+      "operation_name": "gelu_bw",
+      "runs": [
+        8551.0,
+        8741.0,
+        8600.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 8630.666666666666,
+      "std_deviation_ns": 98.64245198358228,
+      "min_duration_ns": 8551.0,
+      "max_duration_ns": 8741.0,
+      "timestamp": "2026-12-31T01:17:26.585621+05:30"
+    },
+    {
+      "test_name": "test_gez",
+      "operation_name": "gez",
+      "runs": [
+        2997.0,
+        2744.0,
+        2797.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2846.0,
+      "std_deviation_ns": 133.42788314291732,
+      "min_duration_ns": 2744.0,
+      "max_duration_ns": 2997.0,
+      "timestamp": "2026-12-31T01:17:26.578465+05:30"
+    },
+    {
+      "test_name": "test_glu",
+      "operation_name": "glu",
+      "runs": [
+        11064.0,
+        10904.0,
+        10764.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 10910.666666666666,
+      "std_deviation_ns": 150.1110699893027,
+      "min_duration_ns": 10764.0,
+      "max_duration_ns": 11064.0,
+      "timestamp": "2026-12-31T01:17:26.581390+05:30"
+    },
+    {
+      "test_name": "test_gt",
+      "operation_name": "gt",
+      "runs": [
+        4132.0,
+        4178.0,
+        4276.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4195.333333333333,
+      "std_deviation_ns": 73.54817015625429,
+      "min_duration_ns": 4132.0,
+      "max_duration_ns": 4276.0,
+      "timestamp": "2026-12-31T01:17:26.581963+05:30"
+    },
+    {
+      "test_name": "test_gt_",
+      "operation_name": "gt_",
+      "runs": [
+        4284.0,
+        4230.0,
+        4226.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4246.666666666667,
+      "std_deviation_ns": 32.39341496868358,
+      "min_duration_ns": 4226.0,
+      "max_duration_ns": 4284.0,
+      "timestamp": "2026-12-31T01:17:26.583577+05:30"
+    },
+    {
+      "test_name": "test_gtz",
+      "operation_name": "gtz",
+      "runs": [
+        2687.0,
+        2833.0,
+        2704.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2741.3333333333335,
+      "std_deviation_ns": 79.83942217559778,
+      "min_duration_ns": 2687.0,
+      "max_duration_ns": 2833.0,
+      "timestamp": "2026-12-31T01:17:26.578502+05:30"
+    },
+    {
+      "test_name": "test_hardmish",
+      "operation_name": "hardmish",
+      "runs": [
+        3012.0,
+        2870.0,
+        2987.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2956.3333333333335,
+      "std_deviation_ns": 75.80457330091195,
+      "min_duration_ns": 2870.0,
+      "max_duration_ns": 3012.0,
+      "timestamp": "2026-12-31T01:17:26.580089+05:30"
+    },
+    {
+      "test_name": "test_hardshrink",
+      "operation_name": "hardshrink",
+      "runs": [
+        2709.0,
+        2898.0,
+        2716.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2774.3333333333335,
+      "std_deviation_ns": 107.15565002991366,
+      "min_duration_ns": 2709.0,
+      "max_duration_ns": 2898.0,
+      "timestamp": "2026-12-31T01:17:26.581697+05:30"
+    },
+    {
+      "test_name": "test_hardshrink_bw",
+      "operation_name": "hardshrink_bw",
+      "runs": [
+        3936.0,
+        3918.0,
+        3904.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3919.3333333333335,
+      "std_deviation_ns": 16.041612554021285,
+      "min_duration_ns": 3904.0,
+      "max_duration_ns": 3936.0,
+      "timestamp": "2026-12-31T01:17:26.586996+05:30"
+    },
+    {
+      "test_name": "test_hardsigmoid",
+      "operation_name": "hardsigmoid",
+      "runs": [
+        2716.0,
+        2883.0,
+        3051.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2883.3333333333335,
+      "std_deviation_ns": 167.50024875603418,
+      "min_duration_ns": 2716.0,
+      "max_duration_ns": 3051.0,
+      "timestamp": "2026-12-31T01:17:26.580383+05:30"
+    },
+    {
+      "test_name": "test_hardsigmoid_bw",
+      "operation_name": "hardsigmoid_bw",
+      "runs": [
+        4354.0,
+        4025.0,
+        4134.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4171.0,
+      "std_deviation_ns": 167.59176590751707,
+      "min_duration_ns": 4025.0,
+      "max_duration_ns": 4354.0,
+      "timestamp": "2026-12-31T01:17:26.585656+05:30"
+    },
+    {
+      "test_name": "test_hardswish",
+      "operation_name": "hardswish",
+      "runs": [
+        2963.0,
+        2955.0,
+        3081.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2999.6666666666665,
+      "std_deviation_ns": 70.55021852080498,
+      "min_duration_ns": 2955.0,
+      "max_duration_ns": 3081.0,
+      "timestamp": "2026-12-31T01:17:26.580346+05:30"
+    },
+    {
+      "test_name": "test_hardswish_bw",
+      "operation_name": "hardswish_bw",
+      "runs": [
+        4455.0,
+        4529.0,
+        4358.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4447.333333333333,
+      "std_deviation_ns": 85.75740978675448,
+      "min_duration_ns": 4358.0,
+      "max_duration_ns": 4529.0,
+      "timestamp": "2026-12-31T01:17:26.585705+05:30"
+    },
+    {
+      "test_name": "test_hardtanh",
+      "operation_name": "hardtanh",
+      "runs": [
+        2825.0,
+        3040.0,
+        2956.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2940.3333333333335,
+      "std_deviation_ns": 108.35281876044266,
+      "min_duration_ns": 2825.0,
+      "max_duration_ns": 3040.0,
+      "timestamp": "2026-12-31T01:17:26.580421+05:30"
+    },
+    {
+      "test_name": "test_hardtanh_bw",
+      "operation_name": "hardtanh_bw",
+      "runs": [
+        3912.0,
+        3793.0,
+        3855.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3853.3333333333335,
+      "std_deviation_ns": 59.5175044279692,
+      "min_duration_ns": 3793.0,
+      "max_duration_ns": 3912.0,
+      "timestamp": "2026-12-31T01:17:26.589978+05:30"
+    },
+    {
+      "test_name": "test_heaviside",
+      "operation_name": "heaviside",
+      "runs": [
+        2834.0,
+        2793.0,
+        2697.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2774.6666666666665,
+      "std_deviation_ns": 70.31595361888604,
+      "min_duration_ns": 2697.0,
+      "max_duration_ns": 2834.0,
+      "timestamp": "2026-12-31T01:17:26.581282+05:30"
+    },
+    {
+      "test_name": "test_hypot",
+      "operation_name": "hypot",
+      "runs": [
+        5586.0,
+        5564.0,
+        5743.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5631.0,
+      "std_deviation_ns": 97.6165969494942,
+      "min_duration_ns": 5564.0,
+      "max_duration_ns": 5743.0,
+      "timestamp": "2026-12-31T01:17:26.582380+05:30"
+    },
+    {
+      "test_name": "test_hypot_bw",
+      "operation_name": "hypot_bw",
+      "runs": [
+        25956.0,
+        25730.0,
+        26034.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 25906.666666666668,
+      "std_deviation_ns": 157.89025724639671,
+      "min_duration_ns": 25730.0,
+      "max_duration_ns": 26034.0,
+      "timestamp": "2026-12-31T01:17:26.588208+05:30"
+    },
+    {
+      "test_name": "test_i0",
+      "operation_name": "i0",
+      "runs": [
+        3431.0,
+        3401.0,
+        3416.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3416.0,
+      "std_deviation_ns": 15.0,
+      "min_duration_ns": 3401.0,
+      "max_duration_ns": 3431.0,
+      "timestamp": "2026-12-31T01:17:26.578540+05:30"
+    },
+    {
+      "test_name": "test_i0_bw",
+      "operation_name": "i0_bw",
+      "runs": [
+        15584.0,
+        15344.0,
+        15876.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 15601.333333333334,
+      "std_deviation_ns": 266.42322221107776,
+      "min_duration_ns": 15344.0,
+      "max_duration_ns": 15876.0,
+      "timestamp": "2026-12-31T01:17:26.585883+05:30"
+    },
+    {
+      "test_name": "test_i1",
+      "operation_name": "i1",
+      "runs": [
+        6067.0,
+        5919.0,
+        5970.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5985.333333333333,
+      "std_deviation_ns": 75.18200139217718,
+      "min_duration_ns": 5919.0,
+      "max_duration_ns": 6067.0,
+      "timestamp": "2026-12-31T01:17:26.579706+05:30"
+    },
+    {
+      "test_name": "test_identity",
+      "operation_name": "identity",
+      "runs": [
+        2556.0,
+        2463.0,
+        2494.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2504.3333333333335,
+      "std_deviation_ns": 47.353282181210346,
+      "min_duration_ns": 2463.0,
+      "max_duration_ns": 2556.0,
+      "timestamp": "2026-12-31T01:17:26.580641+05:30"
+    },
+    {
+      "test_name": "test_isclose",
+      "operation_name": "isclose",
+      "runs": [
+        4771.0,
+        4747.0,
+        5003.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4840.333333333333,
+      "std_deviation_ns": 141.38363884599,
+      "min_duration_ns": 4747.0,
+      "max_duration_ns": 5003.0,
+      "timestamp": "2026-12-31T01:17:26.583239+05:30"
+    },
+    {
+      "test_name": "test_isfinite",
+      "operation_name": "isfinite",
+      "runs": [
+        3007.0,
+        2906.0,
+        2707.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2873.3333333333335,
+      "std_deviation_ns": 152.6444670904692,
+      "min_duration_ns": 2707.0,
+      "max_duration_ns": 3007.0,
+      "timestamp": "2026-12-31T01:17:26.578577+05:30"
+    },
+    {
+      "test_name": "test_isinf",
+      "operation_name": "isinf",
+      "runs": [
+        2882.0,
+        2909.0,
+        2804.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2865.0,
+      "std_deviation_ns": 54.52522352086234,
+      "min_duration_ns": 2804.0,
+      "max_duration_ns": 2909.0,
+      "timestamp": "2026-12-31T01:17:26.578614+05:30"
+    },
+    {
+      "test_name": "test_isnan",
+      "operation_name": "isnan",
+      "runs": [
+        2872.0,
+        2797.0,
+        2666.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2778.3333333333335,
+      "std_deviation_ns": 104.26089071810836,
+      "min_duration_ns": 2666.0,
+      "max_duration_ns": 2872.0,
+      "timestamp": "2026-12-31T01:17:26.578653+05:30"
+    },
+    {
+      "test_name": "test_isneginf",
+      "operation_name": "isneginf",
+      "runs": [
+        2700.0,
+        2808.0,
+        2745.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2751.0,
+      "std_deviation_ns": 54.249423960075376,
+      "min_duration_ns": 2700.0,
+      "max_duration_ns": 2808.0,
+      "timestamp": "2026-12-31T01:17:26.579743+05:30"
+    },
+    {
+      "test_name": "test_isposinf",
+      "operation_name": "isposinf",
+      "runs": [
+        2724.0,
+        2698.0,
+        2684.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2702.0,
+      "std_deviation_ns": 20.29778313018444,
+      "min_duration_ns": 2684.0,
+      "max_duration_ns": 2724.0,
+      "timestamp": "2026-12-31T01:17:26.579780+05:30"
+    },
+    {
+      "test_name": "test_lcm",
+      "operation_name": "lcm",
+      "runs": [
+        11748.0,
+        11615.0,
+        11553.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 11638.666666666666,
+      "std_deviation_ns": 99.63098580930199,
+      "min_duration_ns": 11553.0,
+      "max_duration_ns": 11748.0,
+      "timestamp": "2026-12-31T01:17:26.589098+05:30"
+    },
+    {
+      "test_name": "test_ldexp",
+      "operation_name": "ldexp",
+      "runs": [
+        5007.0,
+        4989.0,
+        5041.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5012.333333333333,
+      "std_deviation_ns": 26.407069760451147,
+      "min_duration_ns": 4989.0,
+      "max_duration_ns": 5041.0,
+      "timestamp": "2026-12-31T01:17:26.582984+05:30"
+    },
+    {
+      "test_name": "test_ldexp_",
+      "operation_name": "ldexp_",
+      "runs": [
+        5053.0,
+        4977.0,
+        5006.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5012.0,
+      "std_deviation_ns": 38.353617821530214,
+      "min_duration_ns": 4977.0,
+      "max_duration_ns": 5053.0,
+      "timestamp": "2026-12-31T01:17:26.583920+05:30"
+    },
+    {
+      "test_name": "test_ldexp_bw",
+      "operation_name": "ldexp_bw",
+      "runs": [
+        17968.0,
+        17609.0,
+        17986.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 17854.333333333332,
+      "std_deviation_ns": 212.65543335013413,
+      "min_duration_ns": 17609.0,
+      "max_duration_ns": 17986.0,
+      "timestamp": "2026-12-31T01:17:26.588243+05:30"
+    },
+    {
+      "test_name": "test_le",
+      "operation_name": "le",
+      "runs": [
+        4263.0,
+        4312.0,
+        4124.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4233.0,
+      "std_deviation_ns": 97.52435593224905,
+      "min_duration_ns": 4124.0,
+      "max_duration_ns": 4312.0,
+      "timestamp": "2026-12-31T01:17:26.582158+05:30"
+    },
+    {
+      "test_name": "test_le_",
+      "operation_name": "le_",
+      "runs": [
+        4311.0,
+        4373.0,
+        4300.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4328.0,
+      "std_deviation_ns": 39.35733730830886,
+      "min_duration_ns": 4300.0,
+      "max_duration_ns": 4373.0,
+      "timestamp": "2026-12-31T01:17:26.583779+05:30"
+    },
+    {
+      "test_name": "test_leaky_relu",
+      "operation_name": "leaky_relu",
+      "runs": [
+        2615.0,
+        2821.0,
+        2842.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2759.3333333333335,
+      "std_deviation_ns": 125.43657095653299,
+      "min_duration_ns": 2615.0,
+      "max_duration_ns": 2842.0,
+      "timestamp": "2026-12-31T01:17:26.580988+05:30"
+    },
+    {
+      "test_name": "test_leaky_relu_bw",
+      "operation_name": "leaky_relu_bw",
+      "runs": [
+        3833.0,
+        4027.0,
+        3893.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3917.6666666666665,
+      "std_deviation_ns": 99.32438438436623,
+      "min_duration_ns": 3833.0,
+      "max_duration_ns": 4027.0,
+      "timestamp": "2026-12-31T01:17:26.590013+05:30"
+    },
+    {
+      "test_name": "test_lerp",
+      "operation_name": "lerp",
+      "runs": [
+        4987.0,
+        4888.0,
+        4991.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4955.333333333333,
+      "std_deviation_ns": 58.34666514320534,
+      "min_duration_ns": 4888.0,
+      "max_duration_ns": 4991.0,
+      "timestamp": "2026-12-31T01:17:26.584343+05:30"
+    },
+    {
+      "test_name": "test_lerp_bw",
+      "operation_name": "lerp_bw",
+      "runs": [
+        10886.0,
+        10690.0,
+        10798.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 10791.333333333334,
+      "std_deviation_ns": 98.16992071573316,
+      "min_duration_ns": 10690.0,
+      "max_duration_ns": 10886.0,
+      "timestamp": "2026-12-31T01:17:26.588841+05:30"
+    },
+    {
+      "test_name": "test_lez",
+      "operation_name": "lez",
+      "runs": [
+        2865.0,
+        2827.0,
+        2836.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2842.6666666666665,
+      "std_deviation_ns": 19.857828011475306,
+      "min_duration_ns": 2827.0,
+      "max_duration_ns": 2865.0,
+      "timestamp": "2026-12-31T01:17:26.578706+05:30"
+    },
+    {
+      "test_name": "test_lgamma",
+      "operation_name": "lgamma",
+      "runs": [
+        10217.0,
+        10157.0,
+        10171.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 10181.666666666666,
+      "std_deviation_ns": 31.390019645316144,
+      "min_duration_ns": 10157.0,
+      "max_duration_ns": 10217.0,
+      "timestamp": "2026-12-31T01:17:26.581169+05:30"
+    },
+    {
+      "test_name": "test_lgamma_bw",
+      "operation_name": "lgamma_bw",
+      "runs": [
+        11282.0,
+        11106.0,
+        11311.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 11233.0,
+      "std_deviation_ns": 110.93691901256317,
+      "min_duration_ns": 11106.0,
+      "max_duration_ns": 11311.0,
+      "timestamp": "2026-12-31T01:17:26.585919+05:30"
+    },
+    {
+      "test_name": "test_log",
+      "operation_name": "log",
+      "runs": [
+        3268.0,
+        3323.0,
+        3363.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3318.0,
+      "std_deviation_ns": 47.69696007084728,
+      "min_duration_ns": 3268.0,
+      "max_duration_ns": 3363.0,
+      "timestamp": "2026-12-31T01:17:26.578744+05:30"
+    },
+    {
+      "test_name": "test_log10",
+      "operation_name": "log10",
+      "runs": [
+        3635.0,
+        3574.0,
+        3566.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3591.6666666666665,
+      "std_deviation_ns": 37.74034092762456,
+      "min_duration_ns": 3566.0,
+      "max_duration_ns": 3635.0,
+      "timestamp": "2026-12-31T01:17:26.578782+05:30"
+    },
+    {
+      "test_name": "test_log10_bw",
+      "operation_name": "log10_bw",
+      "runs": [
+        6808.0,
+        6626.0,
+        6699.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6711.0,
+      "std_deviation_ns": 91.59148432032315,
+      "min_duration_ns": 6626.0,
+      "max_duration_ns": 6808.0,
+      "timestamp": "2026-12-31T01:17:26.586059+05:30"
+    },
+    {
+      "test_name": "test_log1p",
+      "operation_name": "log1p",
+      "runs": [
+        3645.0,
+        3529.0,
+        3632.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3602.0,
+      "std_deviation_ns": 63.55312738174259,
+      "min_duration_ns": 3529.0,
+      "max_duration_ns": 3645.0,
+      "timestamp": "2026-12-31T01:17:26.578860+05:30"
+    },
+    {
+      "test_name": "test_log1p_bw",
+      "operation_name": "log1p_bw",
+      "runs": [
+        6712.0,
+        6616.0,
+        6541.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6623.0,
+      "std_deviation_ns": 85.71464285639881,
+      "min_duration_ns": 6541.0,
+      "max_duration_ns": 6712.0,
+      "timestamp": "2026-12-31T01:17:26.586023+05:30"
+    },
+    {
+      "test_name": "test_log2",
+      "operation_name": "log2",
+      "runs": [
+        3655.0,
+        3544.0,
+        3588.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3595.6666666666665,
+      "std_deviation_ns": 55.89573627150226,
+      "min_duration_ns": 3544.0,
+      "max_duration_ns": 3655.0,
+      "timestamp": "2026-12-31T01:17:26.578822+05:30"
+    },
+    {
+      "test_name": "test_log2_bw",
+      "operation_name": "log2_bw",
+      "runs": [
+        7080.0,
+        7207.0,
+        7102.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7129.666666666667,
+      "std_deviation_ns": 67.86997372427172,
+      "min_duration_ns": 7080.0,
+      "max_duration_ns": 7207.0,
+      "timestamp": "2026-12-31T01:17:26.586094+05:30"
+    },
+    {
+      "test_name": "test_log_bw",
+      "operation_name": "log_bw",
+      "runs": [
+        6561.0,
+        6735.0,
+        6641.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6645.666666666667,
+      "std_deviation_ns": 87.0938191454097,
+      "min_duration_ns": 6561.0,
+      "max_duration_ns": 6735.0,
+      "timestamp": "2026-12-31T01:17:26.585954+05:30"
+    },
+    {
+      "test_name": "test_log_sigmoid",
+      "operation_name": "log_sigmoid",
+      "runs": [
+        4062.0,
+        4164.0,
+        4075.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4100.333333333333,
+      "std_deviation_ns": 55.51876559626784,
+      "min_duration_ns": 4062.0,
+      "max_duration_ns": 4164.0,
+      "timestamp": "2026-12-31T01:17:26.580273+05:30"
+    },
+    {
+      "test_name": "test_log_sigmoid_bw",
+      "operation_name": "log_sigmoid_bw",
+      "runs": [
+        9456.0,
+        9602.0,
+        9488.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 9515.333333333334,
+      "std_deviation_ns": 76.74199198179139,
+      "min_duration_ns": 9456.0,
+      "max_duration_ns": 9602.0,
+      "timestamp": "2026-12-31T01:17:26.585988+05:30"
+    },
+    {
+      "test_name": "test_logaddexp",
+      "operation_name": "logaddexp",
+      "runs": [
+        5458.0,
+        5362.0,
+        5253.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5357.666666666667,
+      "std_deviation_ns": 102.56867618007621,
+      "min_duration_ns": 5253.0,
+      "max_duration_ns": 5458.0,
+      "timestamp": "2026-12-31T01:17:26.582419+05:30"
+    },
+    {
+      "test_name": "test_logaddexp2",
+      "operation_name": "logaddexp2",
+      "runs": [
+        5296.0,
+        5354.0,
+        5347.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5332.333333333333,
+      "std_deviation_ns": 31.65964834506747,
+      "min_duration_ns": 5296.0,
+      "max_duration_ns": 5354.0,
+      "timestamp": "2026-12-31T01:17:26.582455+05:30"
+    },
+    {
+      "test_name": "test_logaddexp2_",
+      "operation_name": "logaddexp2_",
+      "runs": [
+        5198.0,
+        5431.0,
+        5247.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5292.0,
+      "std_deviation_ns": 122.84543133547946,
+      "min_duration_ns": 5198.0,
+      "max_duration_ns": 5431.0,
+      "timestamp": "2026-12-31T01:17:26.583990+05:30"
+    },
+    {
+      "test_name": "test_logaddexp2_bw",
+      "operation_name": "logaddexp2_bw",
+      "runs": [
+        34014.0,
+        34133.0,
+        34086.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 34077.666666666664,
+      "std_deviation_ns": 59.936077059925545,
+      "min_duration_ns": 34014.0,
+      "max_duration_ns": 34133.0,
+      "timestamp": "2026-12-31T01:17:26.588313+05:30"
+    },
+    {
+      "test_name": "test_logaddexp_",
+      "operation_name": "logaddexp_",
+      "runs": [
+        5486.0,
+        5501.0,
+        5254.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5413.666666666667,
+      "std_deviation_ns": 138.47863854520426,
+      "min_duration_ns": 5254.0,
+      "max_duration_ns": 5501.0,
+      "timestamp": "2026-12-31T01:17:26.583955+05:30"
+    },
+    {
+      "test_name": "test_logaddexp_bw",
+      "operation_name": "logaddexp_bw",
+      "runs": [
+        28545.0,
+        28351.0,
+        28726.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 28540.666666666668,
+      "std_deviation_ns": 187.53755179518936,
+      "min_duration_ns": 28351.0,
+      "max_duration_ns": 28726.0,
+      "timestamp": "2026-12-31T01:17:26.588278+05:30"
+    },
+    {
+      "test_name": "test_logical_and",
+      "operation_name": "logical_and",
+      "runs": [
+        4703.0,
+        4661.0,
+        4723.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4695.666666666667,
+      "std_deviation_ns": 31.64385143014885,
+      "min_duration_ns": 4661.0,
+      "max_duration_ns": 4723.0,
+      "timestamp": "2026-12-31T01:17:26.582195+05:30"
+    },
+    {
+      "test_name": "test_logical_and_",
+      "operation_name": "logical_and_",
+      "runs": [
+        4824.0,
+        4647.0,
+        4799.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4756.666666666667,
+      "std_deviation_ns": 95.79317999384577,
+      "min_duration_ns": 4647.0,
+      "max_duration_ns": 4824.0,
+      "timestamp": "2026-12-31T01:17:26.583814+05:30"
+    },
+    {
+      "test_name": "test_logical_left_shift",
+      "operation_name": "logical_left_shift",
+      "runs": [
+        6174.0,
+        6337.0,
+        5973.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6161.333333333333,
+      "std_deviation_ns": 182.3302863852666,
+      "min_duration_ns": 5973.0,
+      "max_duration_ns": 6337.0,
+      "timestamp": "2026-12-31T01:17:26.589276+05:30"
+    },
+    {
+      "test_name": "test_logical_not",
+      "operation_name": "logical_not",
+      "runs": [
+        2708.0,
+        2696.0,
+        2770.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2724.6666666666665,
+      "std_deviation_ns": 39.71565602295061,
+      "min_duration_ns": 2696.0,
+      "max_duration_ns": 2770.0,
+      "timestamp": "2026-12-31T01:17:26.578897+05:30"
+    },
+    {
+      "test_name": "test_logical_not_",
+      "operation_name": "logical_not_",
+      "runs": [
+        2893.0,
+        2944.0,
+        2700.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2845.6666666666665,
+      "std_deviation_ns": 128.7024993282311,
+      "min_duration_ns": 2700.0,
+      "max_duration_ns": 2944.0,
+      "timestamp": "2026-12-31T01:17:26.581319+05:30"
+    },
+    {
+      "test_name": "test_logical_or",
+      "operation_name": "logical_or",
+      "runs": [
+        4726.0,
+        4561.0,
+        4698.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4661.666666666667,
+      "std_deviation_ns": 88.29684781085524,
+      "min_duration_ns": 4561.0,
+      "max_duration_ns": 4726.0,
+      "timestamp": "2026-12-31T01:17:26.582231+05:30"
+    },
+    {
+      "test_name": "test_logical_or_",
+      "operation_name": "logical_or_",
+      "runs": [
+        4722.0,
+        4837.0,
+        4687.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4748.666666666667,
+      "std_deviation_ns": 78.47504911329035,
+      "min_duration_ns": 4687.0,
+      "max_duration_ns": 4837.0,
+      "timestamp": "2026-12-31T01:17:26.583851+05:30"
+    },
+    {
+      "test_name": "test_logical_right_shift",
+      "operation_name": "logical_right_shift",
+      "runs": [
+        6231.0,
+        6128.0,
+        6368.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6242.333333333333,
+      "std_deviation_ns": 120.4007198206611,
+      "min_duration_ns": 6128.0,
+      "max_duration_ns": 6368.0,
+      "timestamp": "2026-12-31T01:17:26.589498+05:30"
+    },
+    {
+      "test_name": "test_logical_xor",
+      "operation_name": "logical_xor",
+      "runs": [
+        4672.0,
+        4734.0,
+        4774.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4726.666666666667,
+      "std_deviation_ns": 51.39390365922143,
+      "min_duration_ns": 4672.0,
+      "max_duration_ns": 4774.0,
+      "timestamp": "2026-12-31T01:17:26.582267+05:30"
+    },
+    {
+      "test_name": "test_logical_xor_",
+      "operation_name": "logical_xor_",
+      "runs": [
+        4687.0,
+        4665.0,
+        4783.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4711.666666666667,
+      "std_deviation_ns": 62.748173944213974,
+      "min_duration_ns": 4665.0,
+      "max_duration_ns": 4783.0,
+      "timestamp": "2026-12-31T01:17:26.583885+05:30"
+    },
+    {
+      "test_name": "test_logit",
+      "operation_name": "logit",
+      "runs": [
+        5343.0,
+        5311.0,
+        5207.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5287.0,
+      "std_deviation_ns": 71.10555533852471,
+      "min_duration_ns": 5207.0,
+      "max_duration_ns": 5343.0,
+      "timestamp": "2026-12-31T01:17:26.580802+05:30"
+    },
+    {
+      "test_name": "test_logit_bw",
+      "operation_name": "logit_bw",
+      "runs": [
+        5471.0,
+        5657.0,
+        5548.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5558.666666666667,
+      "std_deviation_ns": 93.45765529550447,
+      "min_duration_ns": 5471.0,
+      "max_duration_ns": 5657.0,
+      "timestamp": "2026-12-31T01:17:26.586128+05:30"
+    },
+    {
+      "test_name": "test_logiteps_bw",
+      "operation_name": "logiteps_bw",
+      "runs": [
+        69949.0,
+        69779.0,
+        69943.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 69890.33333333333,
+      "std_deviation_ns": 96.46415569180779,
+      "min_duration_ns": 69779.0,
+      "max_duration_ns": 69949.0,
+      "timestamp": "2026-12-31T01:17:26.590048+05:30"
+    },
+    {
+      "test_name": "test_lt",
+      "operation_name": "lt",
+      "runs": [
+        4277.0,
+        4317.0,
+        4227.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4273.666666666667,
+      "std_deviation_ns": 45.09249752822894,
+      "min_duration_ns": 4227.0,
+      "max_duration_ns": 4317.0,
+      "timestamp": "2026-12-31T01:17:26.582000+05:30"
+    },
+    {
+      "test_name": "test_lt_",
+      "operation_name": "lt_",
+      "runs": [
+        4280.0,
+        4069.0,
+        4112.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4153.666666666667,
+      "std_deviation_ns": 111.50037369145151,
+      "min_duration_ns": 4069.0,
+      "max_duration_ns": 4280.0,
+      "timestamp": "2026-12-31T01:17:26.583612+05:30"
+    },
+    {
+      "test_name": "test_ltz",
+      "operation_name": "ltz",
+      "runs": [
+        2701.0,
+        2687.0,
+        2795.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2727.6666666666665,
+      "std_deviation_ns": 58.73102530463208,
+      "min_duration_ns": 2687.0,
+      "max_duration_ns": 2795.0,
+      "timestamp": "2026-12-31T01:17:26.578933+05:30"
+    },
+    {
+      "test_name": "test_mac",
+      "operation_name": "mac",
+      "runs": [
+        4926.0,
+        4816.0,
+        4788.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4843.333333333333,
+      "std_deviation_ns": 72.9474696842415,
+      "min_duration_ns": 4788.0,
+      "max_duration_ns": 4926.0,
+      "timestamp": "2026-12-31T01:17:26.584237+05:30"
+    },
+    {
+      "test_name": "test_max",
+      "operation_name": "max",
+      "runs": [
+        25025.0,
+        25314.0,
+        25134.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 25157.666666666668,
+      "std_deviation_ns": 145.94633716997947,
+      "min_duration_ns": 25025.0,
+      "max_duration_ns": 25314.0,
+      "timestamp": "2026-12-31T01:17:26.584378+05:30"
+    },
+    {
+      "test_name": "test_max_bw",
+      "operation_name": "max_bw",
+      "runs": [
+        32074.0,
+        32121.0,
+        32160.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 32118.333333333332,
+      "std_deviation_ns": 43.06197084822446,
+      "min_duration_ns": 32074.0,
+      "max_duration_ns": 32160.0,
+      "timestamp": "2026-12-31T01:17:26.588349+05:30"
+    },
+    {
+      "test_name": "test_maximum",
+      "operation_name": "maximum",
+      "runs": [
+        3838.0,
+        3866.0,
+        3773.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3825.6666666666665,
+      "std_deviation_ns": 47.71093515467218,
+      "min_duration_ns": 3773.0,
+      "max_duration_ns": 3866.0,
+      "timestamp": "2026-12-31T01:17:26.582491+05:30"
+    },
+    {
+      "test_name": "test_mean",
+      "operation_name": "mean",
+      "runs": [
+        16392.0,
+        16439.0,
+        16214.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 16348.333333333334,
+      "std_deviation_ns": 118.68585987106187,
+      "min_duration_ns": 16214.0,
+      "max_duration_ns": 16439.0,
+      "timestamp": "2026-12-31T01:17:26.584448+05:30"
+    },
+    {
+      "test_name": "test_min",
+      "operation_name": "min",
+      "runs": [
+        26094.0,
+        26108.0,
+        25787.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 25996.333333333332,
+      "std_deviation_ns": 181.42307828204585,
+      "min_duration_ns": 25787.0,
+      "max_duration_ns": 26108.0,
+      "timestamp": "2026-12-31T01:17:26.584414+05:30"
+    },
+    {
+      "test_name": "test_min_bw",
+      "operation_name": "min_bw",
+      "runs": [
+        32086.0,
+        31779.0,
+        32362.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 32075.666666666668,
+      "std_deviation_ns": 291.6373318581373,
+      "min_duration_ns": 31779.0,
+      "max_duration_ns": 32362.0,
+      "timestamp": "2026-12-31T01:17:26.588383+05:30"
+    },
+    {
+      "test_name": "test_minimum",
+      "operation_name": "minimum",
+      "runs": [
+        3804.0,
+        3892.0,
+        3971.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3889.0,
+      "std_deviation_ns": 83.5404093837228,
+      "min_duration_ns": 3804.0,
+      "max_duration_ns": 3971.0,
+      "timestamp": "2026-12-31T01:17:26.582527+05:30"
+    },
+    {
+      "test_name": "test_mish",
+      "operation_name": "mish",
+      "runs": [
+        4557.0,
+        4473.0,
+        4364.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4464.666666666667,
+      "std_deviation_ns": 96.76948554856192,
+      "min_duration_ns": 4364.0,
+      "max_duration_ns": 4557.0,
+      "timestamp": "2026-12-31T01:17:26.580050+05:30"
+    },
+    {
+      "test_name": "test_mul",
+      "operation_name": "mul",
+      "runs": [
+        4228.0,
+        4184.0,
+        4146.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4186.0,
+      "std_deviation_ns": 41.036569057366385,
+      "min_duration_ns": 4146.0,
+      "max_duration_ns": 4228.0,
+      "timestamp": "2026-12-31T01:17:26.582834+05:30"
+    },
+    {
+      "test_name": "test_mul_",
+      "operation_name": "mul_",
+      "runs": [
+        4330.0,
+        4247.0,
+        4105.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4227.333333333333,
+      "std_deviation_ns": 113.78195521844988,
+      "min_duration_ns": 4105.0,
+      "max_duration_ns": 4330.0,
+      "timestamp": "2026-12-31T01:17:26.583418+05:30"
+    },
+    {
+      "test_name": "test_mul_bw",
+      "operation_name": "mul_bw",
+      "runs": [
+        5283.0,
+        5201.0,
+        5309.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5264.333333333333,
+      "std_deviation_ns": 56.36783953047458,
+      "min_duration_ns": 5201.0,
+      "max_duration_ns": 5309.0,
+      "timestamp": "2026-12-31T01:17:26.588431+05:30"
+    },
+    {
+      "test_name": "test_multigammaln",
+      "operation_name": "multigammaln",
+      "runs": [
+        71060.0,
+        71649.0,
+        71485.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 71398.0,
+      "std_deviation_ns": 303.9851970080122,
+      "min_duration_ns": 71060.0,
+      "max_duration_ns": 71649.0,
+      "timestamp": "2026-12-31T01:17:26.581207+05:30"
+    },
+    {
+      "test_name": "test_multigammaln_bw",
+      "operation_name": "multigammaln_bw",
+      "runs": [
+        20930.0,
+        20879.0,
+        20766.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 20858.333333333332,
+      "std_deviation_ns": 83.93052682625871,
+      "min_duration_ns": 20766.0,
+      "max_duration_ns": 20930.0,
+      "timestamp": "2026-12-31T01:17:26.586164+05:30"
+    },
+    {
+      "test_name": "test_multiply",
+      "operation_name": "multiply",
+      "runs": [
+        4231.0,
+        4358.0,
+        4135.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4241.333333333333,
+      "std_deviation_ns": 111.85854161991088,
+      "min_duration_ns": 4135.0,
+      "max_duration_ns": 4358.0,
+      "timestamp": "2026-12-31T01:17:26.581883+05:30"
+    },
+    {
+      "test_name": "test_multiply_",
+      "operation_name": "multiply_",
+      "runs": [
+        4356.0,
+        4152.0,
+        4412.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4306.666666666667,
+      "std_deviation_ns": 136.84053980211175,
+      "min_duration_ns": 4152.0,
+      "max_duration_ns": 4412.0,
+      "timestamp": "2026-12-31T01:17:26.583347+05:30"
+    },
+    {
+      "test_name": "test_ne",
+      "operation_name": "ne",
+      "runs": [
+        4037.0,
+        4097.0,
+        4113.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4082.3333333333335,
+      "std_deviation_ns": 40.06661120351125,
+      "min_duration_ns": 4037.0,
+      "max_duration_ns": 4113.0,
+      "timestamp": "2026-12-31T01:17:26.582084+05:30"
+    },
+    {
+      "test_name": "test_ne_",
+      "operation_name": "ne_",
+      "runs": [
+        4073.0,
+        4055.0,
+        4127.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4085.0,
+      "std_deviation_ns": 37.469987990390386,
+      "min_duration_ns": 4055.0,
+      "max_duration_ns": 4127.0,
+      "timestamp": "2026-12-31T01:17:26.583696+05:30"
+    },
+    {
+      "test_name": "test_neg",
+      "operation_name": "neg",
+      "runs": [
+        2699.0,
+        2690.0,
+        2650.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2679.6666666666665,
+      "std_deviation_ns": 26.083200212652844,
+      "min_duration_ns": 2650.0,
+      "max_duration_ns": 2699.0,
+      "timestamp": "2026-12-31T01:17:26.578970+05:30"
+    },
+    {
+      "test_name": "test_neg_bw",
+      "operation_name": "neg_bw",
+      "runs": [
+        2649.0,
+        2587.0,
+        2666.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2634.0,
+      "std_deviation_ns": 41.58124577258358,
+      "min_duration_ns": 2587.0,
+      "max_duration_ns": 2666.0,
+      "timestamp": "2026-12-31T01:17:26.586199+05:30"
+    },
+    {
+      "test_name": "test_nextafter",
+      "operation_name": "nextafter",
+      "runs": [
+        5293.0,
+        5395.0,
+        5216.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5301.333333333333,
+      "std_deviation_ns": 89.79049689879956,
+      "min_duration_ns": 5216.0,
+      "max_duration_ns": 5395.0,
+      "timestamp": "2026-12-31T01:17:26.583093+05:30"
+    },
+    {
+      "test_name": "test_nez",
+      "operation_name": "nez",
+      "runs": [
+        2631.0,
+        2798.0,
+        2796.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2741.6666666666665,
+      "std_deviation_ns": 95.8453615639971,
+      "min_duration_ns": 2631.0,
+      "max_duration_ns": 2798.0,
+      "timestamp": "2026-12-31T01:17:26.579816+05:30"
+    },
+    {
+      "test_name": "test_normalize_global",
+      "operation_name": "normalize_global",
+      "runs": [
+        60838.0,
+        61359.0,
+        60936.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 61044.333333333336,
+      "std_deviation_ns": 276.87963690624366,
+      "min_duration_ns": 60838.0,
+      "max_duration_ns": 61359.0,
+      "timestamp": "2026-12-31T01:17:26.589642+05:30"
+    },
+    {
+      "test_name": "test_normalize_hw",
+      "operation_name": "normalize_hw",
+      "runs": [
+        49447.0,
+        48946.0,
+        49773.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 49388.666666666664,
+      "std_deviation_ns": 416.574523144819,
+      "min_duration_ns": 48946.0,
+      "max_duration_ns": 49773.0,
+      "timestamp": "2026-12-31T01:17:26.589606+05:30"
+    },
+    {
+      "test_name": "test_outer",
+      "operation_name": "outer",
+      "runs": [
+        81301.0,
+        83261.0,
+        81857.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 82139.66666666667,
+      "std_deviation_ns": 1010.111544995568,
+      "min_duration_ns": 81301.0,
+      "max_duration_ns": 83261.0,
+      "timestamp": "2026-12-31T01:17:26.589168+05:30"
+    },
+    {
+      "test_name": "test_polar",
+      "operation_name": "polar",
+      "runs": [
+        21817.0,
+        21758.0,
+        21708.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 21761.0,
+      "std_deviation_ns": 54.56189146281496,
+      "min_duration_ns": 21708.0,
+      "max_duration_ns": 21817.0,
+      "timestamp": "2026-12-31T01:17:26.584859+05:30"
+    },
+    {
+      "test_name": "test_polygamma",
+      "operation_name": "polygamma",
+      "runs": [
+        6928.0,
+        6939.0,
+        6950.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6939.0,
+      "std_deviation_ns": 11.0,
+      "min_duration_ns": 6928.0,
+      "max_duration_ns": 6950.0,
+      "timestamp": "2026-12-31T01:17:26.581245+05:30"
+    },
+    {
+      "test_name": "test_polygamma_bw",
+      "operation_name": "polygamma_bw",
+      "runs": [
+        54785.0,
+        55077.0,
+        54792.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 54884.666666666664,
+      "std_deviation_ns": 166.602320912205,
+      "min_duration_ns": 54785.0,
+      "max_duration_ns": 55077.0,
+      "timestamp": "2026-12-31T01:17:26.590083+05:30"
+    },
+    {
+      "test_name": "test_polyval",
+      "operation_name": "polyval",
+      "runs": [
+        28013.0,
+        28796.0,
+        28510.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 28439.666666666668,
+      "std_deviation_ns": 396.20996117378644,
+      "min_duration_ns": 28013.0,
+      "max_duration_ns": 28796.0,
+      "timestamp": "2026-12-31T01:17:26.589133+05:30"
+    },
+    {
+      "test_name": "test_pow",
+      "operation_name": "pow",
+      "runs": [
+        6707.0,
+        6704.0,
+        6732.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6714.333333333333,
+      "std_deviation_ns": 15.37313674346694,
+      "min_duration_ns": 6704.0,
+      "max_duration_ns": 6732.0,
+      "timestamp": "2026-12-31T01:17:26.582564+05:30"
+    },
+    {
+      "test_name": "test_pow_bw",
+      "operation_name": "pow_bw",
+      "runs": [
+        4906.0,
+        5001.0,
+        4756.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4887.666666666667,
+      "std_deviation_ns": 123.52462642458521,
+      "min_duration_ns": 4756.0,
+      "max_duration_ns": 5001.0,
+      "timestamp": "2026-12-31T01:17:26.588645+05:30"
+    },
+    {
+      "test_name": "test_prelu",
+      "operation_name": "prelu",
+      "runs": [
+        2936.0,
+        2715.0,
+        2690.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2780.3333333333335,
+      "std_deviation_ns": 135.38956138984028,
+      "min_duration_ns": 2690.0,
+      "max_duration_ns": 2936.0,
+      "timestamp": "2026-12-31T01:17:26.581610+05:30"
+    },
+    {
+      "test_name": "test_prod",
+      "operation_name": "prod",
+      "runs": [
+        32407.0,
+        32404.0,
+        32458.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 32423.0,
+      "std_deviation_ns": 30.347981810987037,
+      "min_duration_ns": 32404.0,
+      "max_duration_ns": 32458.0,
+      "timestamp": "2026-12-31T01:17:26.584517+05:30"
+    },
+    {
+      "test_name": "test_prod_bw",
+      "operation_name": "prod_bw",
+      "runs": [
+        213075.0,
+        213114.0,
+        213027.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 213072.0,
+      "std_deviation_ns": 43.57751713900185,
+      "min_duration_ns": 213027.0,
+      "max_duration_ns": 213114.0,
+      "timestamp": "2026-12-31T01:17:26.590120+05:30"
+    },
+    {
+      "test_name": "test_quantize",
+      "operation_name": "quantize",
+      "runs": [
+        8885.0,
+        8918.0,
+        9072.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 8958.333333333334,
+      "std_deviation_ns": 99.81148898465213,
+      "min_duration_ns": 8885.0,
+      "max_duration_ns": 9072.0,
+      "timestamp": "2026-12-31T01:17:26.589730+05:30"
+    },
+    {
+      "test_name": "test_rad2deg",
+      "operation_name": "rad2deg",
+      "runs": [
+        2634.0,
+        2625.0,
+        2714.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2657.6666666666665,
+      "std_deviation_ns": 48.993196806631566,
+      "min_duration_ns": 2625.0,
+      "max_duration_ns": 2714.0,
+      "timestamp": "2026-12-31T01:17:26.580604+05:30"
+    },
+    {
+      "test_name": "test_rad2deg_bw",
+      "operation_name": "rad2deg_bw",
+      "runs": [
+        5443.0,
+        5623.0,
+        5404.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5490.0,
+      "std_deviation_ns": 116.82037493519698,
+      "min_duration_ns": 5404.0,
+      "max_duration_ns": 5623.0,
+      "timestamp": "2026-12-31T01:17:26.586235+05:30"
+    },
+    {
+      "test_name": "test_rdiv",
+      "operation_name": "rdiv",
+      "runs": [
+        3218.0,
+        3241.0,
+        3297.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3252.0,
+      "std_deviation_ns": 40.63249930782009,
+      "min_duration_ns": 3218.0,
+      "max_duration_ns": 3297.0,
+      "timestamp": "2026-12-31T01:17:26.582948+05:30"
+    },
+    {
+      "test_name": "test_rdiv_bw",
+      "operation_name": "rdiv_bw",
+      "runs": [
+        55147.0,
+        55015.0,
+        54801.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 54987.666666666664,
+      "std_deviation_ns": 174.61195071739314,
+      "min_duration_ns": 54801.0,
+      "max_duration_ns": 55147.0,
+      "timestamp": "2026-12-31T01:17:26.590155+05:30"
+    },
+    {
+      "test_name": "test_reciprocal",
+      "operation_name": "reciprocal",
+      "runs": [
+        3325.0,
+        3105.0,
+        3106.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3178.6666666666665,
+      "std_deviation_ns": 126.72937044479205,
+      "min_duration_ns": 3105.0,
+      "max_duration_ns": 3325.0,
+      "timestamp": "2026-12-31T01:17:26.579007+05:30"
+    },
+    {
+      "test_name": "test_reciprocal_bw",
+      "operation_name": "reciprocal_bw",
+      "runs": [
+        7937.0,
+        7973.0,
+        7886.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7932.0,
+      "std_deviation_ns": 43.71498598878879,
+      "min_duration_ns": 7886.0,
+      "max_duration_ns": 7973.0,
+      "timestamp": "2026-12-31T01:17:26.586270+05:30"
+    },
+    {
+      "test_name": "test_reglu",
+      "operation_name": "reglu",
+      "runs": [
+        9847.0,
+        9672.0,
+        9714.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 9744.333333333334,
+      "std_deviation_ns": 91.35826910210884,
+      "min_duration_ns": 9672.0,
+      "max_duration_ns": 9847.0,
+      "timestamp": "2026-12-31T01:17:26.581426+05:30"
+    },
+    {
+      "test_name": "test_relu",
+      "operation_name": "relu",
+      "runs": [
+        2726.0,
+        2973.0,
+        2738.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2812.3333333333335,
+      "std_deviation_ns": 139.27071958359852,
+      "min_duration_ns": 2726.0,
+      "max_duration_ns": 2973.0,
+      "timestamp": "2026-12-31T01:17:26.579043+05:30"
+    },
+    {
+      "test_name": "test_relu6",
+      "operation_name": "relu6",
+      "runs": [
+        2863.0,
+        2794.0,
+        2799.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2818.6666666666665,
+      "std_deviation_ns": 38.47510017314228,
+      "min_duration_ns": 2794.0,
+      "max_duration_ns": 2863.0,
+      "timestamp": "2026-12-31T01:17:26.579080+05:30"
+    },
+    {
+      "test_name": "test_relu6_bw",
+      "operation_name": "relu6_bw",
+      "runs": [
+        3739.0,
+        3985.0,
+        3887.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3870.3333333333335,
+      "std_deviation_ns": 123.8439878772213,
+      "min_duration_ns": 3739.0,
+      "max_duration_ns": 3985.0,
+      "timestamp": "2026-12-31T01:17:26.586340+05:30"
+    },
+    {
+      "test_name": "test_relu_bw",
+      "operation_name": "relu_bw",
+      "runs": [
+        3666.0,
+        3696.0,
+        3811.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3724.3333333333335,
+      "std_deviation_ns": 76.53975002136688,
+      "min_duration_ns": 3666.0,
+      "max_duration_ns": 3811.0,
+      "timestamp": "2026-12-31T01:17:26.586305+05:30"
+    },
+    {
+      "test_name": "test_relu_max",
+      "operation_name": "relu_max",
+      "runs": [
+        2727.0,
+        2680.0,
+        2829.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2745.3333333333335,
+      "std_deviation_ns": 76.1730486020701,
+      "min_duration_ns": 2680.0,
+      "max_duration_ns": 2829.0,
+      "timestamp": "2026-12-31T01:17:26.581534+05:30"
+    },
+    {
+      "test_name": "test_relu_min",
+      "operation_name": "relu_min",
+      "runs": [
+        2795.0,
+        2790.0,
+        2825.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2803.3333333333335,
+      "std_deviation_ns": 18.929694486000912,
+      "min_duration_ns": 2790.0,
+      "max_duration_ns": 2825.0,
+      "timestamp": "2026-12-31T01:17:26.581572+05:30"
+    },
+    {
+      "test_name": "test_remainder",
+      "operation_name": "remainder",
+      "runs": [
+        5823.0,
+        5865.0,
+        5905.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 5864.333333333333,
+      "std_deviation_ns": 41.00406483915141,
+      "min_duration_ns": 5823.0,
+      "max_duration_ns": 5905.0,
+      "timestamp": "2026-12-31T01:17:26.582640+05:30"
+    },
+    {
+      "test_name": "test_remainder_bw",
+      "operation_name": "remainder_bw",
+      "runs": [
+        20886.0,
+        20663.0,
+        20494.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 20681.0,
+      "std_deviation_ns": 196.61892075789655,
+      "min_duration_ns": 20494.0,
+      "max_duration_ns": 20886.0,
+      "timestamp": "2026-12-31T01:17:26.588469+05:30"
+    },
+    {
+      "test_name": "test_requantize",
+      "operation_name": "requantize",
+      "runs": [
+        9028.0,
+        9088.0,
+        9204.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 9106.666666666666,
+      "std_deviation_ns": 89.4725283723073,
+      "min_duration_ns": 9028.0,
+      "max_duration_ns": 9204.0,
+      "timestamp": "2026-12-31T01:17:26.589801+05:30"
+    },
+    {
+      "test_name": "test_round",
+      "operation_name": "round",
+      "runs": [
+        2879.0,
+        2975.0,
+        2831.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2895.0,
+      "std_deviation_ns": 73.32121111929344,
+      "min_duration_ns": 2831.0,
+      "max_duration_ns": 2975.0,
+      "timestamp": "2026-12-31T01:17:26.580764+05:30"
+    },
+    {
+      "test_name": "test_round_binary",
+      "operation_name": "round_binary",
+      "runs": [
+        2983.0,
+        3042.0,
+        3214.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3079.6666666666665,
+      "std_deviation_ns": 120.0180541974137,
+      "min_duration_ns": 2983.0,
+      "max_duration_ns": 3214.0,
+      "timestamp": "2026-12-31T01:17:26.584131+05:30"
+    },
+    {
+      "test_name": "test_round_bw",
+      "operation_name": "round_bw",
+      "runs": [
+        2645.0,
+        2568.0,
+        2574.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2595.6666666666665,
+      "std_deviation_ns": 42.82911782109612,
+      "min_duration_ns": 2568.0,
+      "max_duration_ns": 2645.0,
+      "timestamp": "2026-12-31T01:17:26.586374+05:30"
+    },
+    {
+      "test_name": "test_rpow",
+      "operation_name": "rpow",
+      "runs": [
+        5893.0,
+        6066.0,
+        6066.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6008.333333333333,
+      "std_deviation_ns": 99.88159656980525,
+      "min_duration_ns": 5893.0,
+      "max_duration_ns": 6066.0,
+      "timestamp": "2026-12-31T01:17:26.582913+05:30"
+    },
+    {
+      "test_name": "test_rpow_bw",
+      "operation_name": "rpow_bw",
+      "runs": [
+        15373.0,
+        15878.0,
+        15625.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 15625.333333333334,
+      "std_deviation_ns": 252.50016501644774,
+      "min_duration_ns": 15373.0,
+      "max_duration_ns": 15878.0,
+      "timestamp": "2026-12-31T01:17:26.590191+05:30"
+    },
+    {
+      "test_name": "test_rsqrt",
+      "operation_name": "rsqrt",
+      "runs": [
+        3610.0,
+        3709.0,
+        3707.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3675.3333333333335,
+      "std_deviation_ns": 56.58916268450465,
+      "min_duration_ns": 3610.0,
+      "max_duration_ns": 3709.0,
+      "timestamp": "2026-12-31T01:17:26.579582+05:30"
+    },
+    {
+      "test_name": "test_rsqrt_bw",
+      "operation_name": "rsqrt_bw",
+      "runs": [
+        8753.0,
+        8874.0,
+        8982.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 8869.666666666666,
+      "std_deviation_ns": 114.56148276507831,
+      "min_duration_ns": 8753.0,
+      "max_duration_ns": 8982.0,
+      "timestamp": "2026-12-31T01:17:26.586409+05:30"
+    },
+    {
+      "test_name": "test_rsub",
+      "operation_name": "rsub",
+      "runs": [
+        4142.0,
+        4231.0,
+        4098.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4157.0,
+      "std_deviation_ns": 67.75691846593969,
+      "min_duration_ns": 4098.0,
+      "max_duration_ns": 4231.0,
+      "timestamp": "2026-12-31T01:17:26.589027+05:30"
+    },
+    {
+      "test_name": "test_rsub_",
+      "operation_name": "rsub_",
+      "runs": [
+        4015.0,
+        3982.0,
+        4080.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4025.6666666666665,
+      "std_deviation_ns": 49.86314604327863,
+      "min_duration_ns": 3982.0,
+      "max_duration_ns": 4080.0,
+      "timestamp": "2026-12-31T01:17:26.583541+05:30"
+    },
+    {
+      "test_name": "test_rsub_bw",
+      "operation_name": "rsub_bw",
+      "runs": [
+        3731.0,
+        3376.0,
+        3766.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3624.3333333333335,
+      "std_deviation_ns": 215.77380131362875,
+      "min_duration_ns": 3376.0,
+      "max_duration_ns": 3766.0,
+      "timestamp": "2026-12-31T01:17:26.588504+05:30"
+    },
+    {
+      "test_name": "test_selu",
+      "operation_name": "selu",
+      "runs": [
+        3919.0,
+        3988.0,
+        3923.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3943.3333333333335,
+      "std_deviation_ns": 38.7341365378568,
+      "min_duration_ns": 3919.0,
+      "max_duration_ns": 3988.0,
+      "timestamp": "2026-12-31T01:17:26.580494+05:30"
+    },
+    {
+      "test_name": "test_selu_bw",
+      "operation_name": "selu_bw",
+      "runs": [
+        7780.0,
+        7691.0,
+        7802.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7757.666666666667,
+      "std_deviation_ns": 58.77357682950165,
+      "min_duration_ns": 7691.0,
+      "max_duration_ns": 7802.0,
+      "timestamp": "2026-12-31T01:17:26.586444+05:30"
+    },
+    {
+      "test_name": "test_sigmoid",
+      "operation_name": "sigmoid",
+      "runs": [
+        4070.0,
+        3969.0,
+        3969.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4002.6666666666665,
+      "std_deviation_ns": 58.312377188152205,
+      "min_duration_ns": 3969.0,
+      "max_duration_ns": 4070.0,
+      "timestamp": "2026-12-31T01:17:26.579619+05:30"
+    },
+    {
+      "test_name": "test_sigmoid_accurate",
+      "operation_name": "sigmoid_accurate",
+      "runs": [
+        3974.0,
+        3970.0,
+        4012.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3985.3333333333335,
+      "std_deviation_ns": 23.18045153428495,
+      "min_duration_ns": 3970.0,
+      "max_duration_ns": 4012.0,
+      "timestamp": "2026-12-31T01:17:26.580914+05:30"
+    },
+    {
+      "test_name": "test_sigmoid_bw",
+      "operation_name": "sigmoid_bw",
+      "runs": [
+        10158.0,
+        10033.0,
+        9995.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 10062.0,
+      "std_deviation_ns": 85.28188553262645,
+      "min_duration_ns": 9995.0,
+      "max_duration_ns": 10158.0,
+      "timestamp": "2026-12-31T01:17:26.586478+05:30"
+    },
+    {
+      "test_name": "test_sign",
+      "operation_name": "sign",
+      "runs": [
+        2887.0,
+        3001.0,
+        2960.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2949.3333333333335,
+      "std_deviation_ns": 57.74368652357878,
+      "min_duration_ns": 2887.0,
+      "max_duration_ns": 3001.0,
+      "timestamp": "2026-12-31T01:17:26.579116+05:30"
+    },
+    {
+      "test_name": "test_sign_bw",
+      "operation_name": "sign_bw",
+      "runs": [
+        2717.0,
+        2637.0,
+        2602.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2652.0,
+      "std_deviation_ns": 58.94913061275798,
+      "min_duration_ns": 2602.0,
+      "max_duration_ns": 2717.0,
+      "timestamp": "2026-12-31T01:17:26.586513+05:30"
+    },
+    {
+      "test_name": "test_signbit",
+      "operation_name": "signbit",
+      "runs": [
+        2613.0,
+        2520.0,
+        2715.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2616.0,
+      "std_deviation_ns": 97.53460924205315,
+      "min_duration_ns": 2520.0,
+      "max_duration_ns": 2715.0,
+      "timestamp": "2026-12-31T01:17:26.579152+05:30"
+    },
+    {
+      "test_name": "test_silu",
+      "operation_name": "silu",
+      "runs": [
+        3520.0,
+        3617.0,
+        3579.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3572.0,
+      "std_deviation_ns": 48.877397639399746,
+      "min_duration_ns": 3520.0,
+      "max_duration_ns": 3617.0,
+      "timestamp": "2026-12-31T01:17:26.579188+05:30"
+    },
+    {
+      "test_name": "test_silu_bw",
+      "operation_name": "silu_bw",
+      "runs": [
+        10879.0,
+        10868.0,
+        10994.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 10913.666666666666,
+      "std_deviation_ns": 69.78777352325645,
+      "min_duration_ns": 10868.0,
+      "max_duration_ns": 10994.0,
+      "timestamp": "2026-12-31T01:17:26.586549+05:30"
+    },
+    {
+      "test_name": "test_sin",
+      "operation_name": "sin",
+      "runs": [
+        3400.0,
+        3345.0,
+        3458.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3401.0,
+      "std_deviation_ns": 56.50663677834667,
+      "min_duration_ns": 3345.0,
+      "max_duration_ns": 3458.0,
+      "timestamp": "2026-12-31T01:17:26.579259+05:30"
+    },
+    {
+      "test_name": "test_sin_bw",
+      "operation_name": "sin_bw",
+      "runs": [
+        7860.0,
+        7725.0,
+        7825.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7803.333333333333,
+      "std_deviation_ns": 70.059498523279,
+      "min_duration_ns": 7725.0,
+      "max_duration_ns": 7860.0,
+      "timestamp": "2026-12-31T01:17:26.586585+05:30"
+    },
+    {
+      "test_name": "test_sinh",
+      "operation_name": "sinh",
+      "runs": [
+        4077.0,
+        4223.0,
+        4286.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4195.333333333333,
+      "std_deviation_ns": 107.21162872251001,
+      "min_duration_ns": 4077.0,
+      "max_duration_ns": 4286.0,
+      "timestamp": "2026-12-31T01:17:26.580164+05:30"
+    },
+    {
+      "test_name": "test_sinh_bw",
+      "operation_name": "sinh_bw",
+      "runs": [
+        7756.0,
+        7765.0,
+        7825.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7782.0,
+      "std_deviation_ns": 37.5099986670221,
+      "min_duration_ns": 7756.0,
+      "max_duration_ns": 7825.0,
+      "timestamp": "2026-12-31T01:17:26.586619+05:30"
+    },
+    {
+      "test_name": "test_snake_beta",
+      "operation_name": "snake_beta",
+      "runs": [
+        6103.0,
+        6014.0,
+        6058.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6058.333333333333,
+      "std_deviation_ns": 44.50093631973751,
+      "min_duration_ns": 6014.0,
+      "max_duration_ns": 6103.0,
+      "timestamp": "2026-12-31T01:17:26.589570+05:30"
+    },
+    {
+      "test_name": "test_softplus",
+      "operation_name": "softplus",
+      "runs": [
+        3479.0,
+        3540.0,
+        3476.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3498.3333333333335,
+      "std_deviation_ns": 36.11555528208494,
+      "min_duration_ns": 3476.0,
+      "max_duration_ns": 3540.0,
+      "timestamp": "2026-12-31T01:17:26.580237+05:30"
+    },
+    {
+      "test_name": "test_softplus_bw",
+      "operation_name": "softplus_bw",
+      "runs": [
+        9676.0,
+        9472.0,
+        9659.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 9602.333333333334,
+      "std_deviation_ns": 113.19157801414968,
+      "min_duration_ns": 9472.0,
+      "max_duration_ns": 9676.0,
+      "timestamp": "2026-12-31T01:17:26.590225+05:30"
+    },
+    {
+      "test_name": "test_softshrink",
+      "operation_name": "softshrink",
+      "runs": [
+        3057.0,
+        3132.0,
+        2999.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3062.6666666666665,
+      "std_deviation_ns": 66.68083182844477,
+      "min_duration_ns": 2999.0,
+      "max_duration_ns": 3132.0,
+      "timestamp": "2026-12-31T01:17:26.581647+05:30"
+    },
+    {
+      "test_name": "test_softshrink_bw",
+      "operation_name": "softshrink_bw",
+      "runs": [
+        4008.0,
+        3915.0,
+        3992.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3971.6666666666665,
+      "std_deviation_ns": 49.72256362390553,
+      "min_duration_ns": 3915.0,
+      "max_duration_ns": 4008.0,
+      "timestamp": "2026-12-31T01:17:26.587995+05:30"
+    },
+    {
+      "test_name": "test_softsign",
+      "operation_name": "softsign",
+      "runs": [
+        3054.0,
+        3253.0,
+        3161.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3156.0,
+      "std_deviation_ns": 99.5941765365827,
+      "min_duration_ns": 3054.0,
+      "max_duration_ns": 3253.0,
+      "timestamp": "2026-12-31T01:17:26.580689+05:30"
+    },
+    {
+      "test_name": "test_softsign_bw",
+      "operation_name": "softsign_bw",
+      "runs": [
+        7983.0,
+        7882.0,
+        8014.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7959.666666666667,
+      "std_deviation_ns": 69.02415036299493,
+      "min_duration_ns": 7882.0,
+      "max_duration_ns": 8014.0,
+      "timestamp": "2026-12-31T01:17:26.586654+05:30"
+    },
+    {
+      "test_name": "test_sqrt",
+      "operation_name": "sqrt",
+      "runs": [
+        3661.0,
+        3526.0,
+        3549.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3578.6666666666665,
+      "std_deviation_ns": 72.2241880074351,
+      "min_duration_ns": 3526.0,
+      "max_duration_ns": 3661.0,
+      "timestamp": "2026-12-31T01:17:26.579296+05:30"
+    },
+    {
+      "test_name": "test_sqrt_bw",
+      "operation_name": "sqrt_bw",
+      "runs": [
+        6239.0,
+        6408.0,
+        6187.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6278.0,
+      "std_deviation_ns": 115.54652742510265,
+      "min_duration_ns": 6187.0,
+      "max_duration_ns": 6408.0,
+      "timestamp": "2026-12-31T01:17:26.586706+05:30"
+    },
+    {
+      "test_name": "test_square",
+      "operation_name": "square",
+      "runs": [
+        2929.0,
+        2969.0,
+        3026.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2974.6666666666665,
+      "std_deviation_ns": 48.747649515985216,
+      "min_duration_ns": 2929.0,
+      "max_duration_ns": 3026.0,
+      "timestamp": "2026-12-31T01:17:26.579332+05:30"
+    },
+    {
+      "test_name": "test_square_bw",
+      "operation_name": "square_bw",
+      "runs": [
+        4237.0,
+        4206.0,
+        4134.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4192.333333333333,
+      "std_deviation_ns": 52.84253337353664,
+      "min_duration_ns": 4134.0,
+      "max_duration_ns": 4237.0,
+      "timestamp": "2026-12-31T01:17:26.586742+05:30"
+    },
+    {
+      "test_name": "test_squared_difference",
+      "operation_name": "squared_difference",
+      "runs": [
+        3935.0,
+        4048.0,
+        4128.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4037.0,
+      "std_deviation_ns": 96.96906723280368,
+      "min_duration_ns": 3935.0,
+      "max_duration_ns": 4128.0,
+      "timestamp": "2026-12-31T01:17:26.582688+05:30"
+    },
+    {
+      "test_name": "test_squared_difference_",
+      "operation_name": "squared_difference_",
+      "runs": [
+        4070.0,
+        4037.0,
+        3912.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4006.3333333333335,
+      "std_deviation_ns": 83.34466589610479,
+      "min_duration_ns": 3912.0,
+      "max_duration_ns": 4070.0,
+      "timestamp": "2026-12-31T01:17:26.584061+05:30"
+    },
+    {
+      "test_name": "test_squared_difference_bw",
+      "operation_name": "squared_difference_bw",
+      "runs": [
+        18950.0,
+        18773.0,
+        18932.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 18885.0,
+      "std_deviation_ns": 97.41149829460586,
+      "min_duration_ns": 18773.0,
+      "max_duration_ns": 18950.0,
+      "timestamp": "2026-12-31T01:17:26.588539+05:30"
+    },
+    {
+      "test_name": "test_std",
+      "operation_name": "std",
+      "runs": [
+        29476.0,
+        29714.0,
+        29279.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 29489.666666666668,
+      "std_deviation_ns": 217.8217926042602,
+      "min_duration_ns": 29279.0,
+      "max_duration_ns": 29714.0,
+      "timestamp": "2026-12-31T01:17:26.584588+05:30"
+    },
+    {
+      "test_name": "test_std_hw",
+      "operation_name": "std_hw",
+      "runs": [
+        29456.0,
+        29616.0,
+        29290.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 29454.0,
+      "std_deviation_ns": 163.00920219423196,
+      "min_duration_ns": 29290.0,
+      "max_duration_ns": 29616.0,
+      "timestamp": "2026-12-31T01:17:26.581771+05:30"
+    },
+    {
+      "test_name": "test_sub",
+      "operation_name": "sub",
+      "runs": [
+        3653.0,
+        3680.0,
+        3629.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3654.0,
+      "std_deviation_ns": 25.514701644346147,
+      "min_duration_ns": 3629.0,
+      "max_duration_ns": 3680.0,
+      "timestamp": "2026-12-31T01:17:26.582871+05:30"
+    },
+    {
+      "test_name": "test_sub_",
+      "operation_name": "sub_",
+      "runs": [
+        3580.0,
+        3764.0,
+        3694.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3679.3333333333335,
+      "std_deviation_ns": 92.87267269403489,
+      "min_duration_ns": 3580.0,
+      "max_duration_ns": 3764.0,
+      "timestamp": "2026-12-31T01:17:26.583469+05:30"
+    },
+    {
+      "test_name": "test_sub_bw",
+      "operation_name": "sub_bw",
+      "runs": [
+        3772.0,
+        3349.0,
+        3570.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3563.6666666666665,
+      "std_deviation_ns": 211.57110703811458,
+      "min_duration_ns": 3349.0,
+      "max_duration_ns": 3772.0,
+      "timestamp": "2026-12-31T01:17:26.588575+05:30"
+    },
+    {
+      "test_name": "test_subalpha",
+      "operation_name": "subalpha",
+      "runs": [
+        4064.0,
+        4091.0,
+        4194.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4116.333333333333,
+      "std_deviation_ns": 68.60272103447015,
+      "min_duration_ns": 4064.0,
+      "max_duration_ns": 4194.0,
+      "timestamp": "2026-12-31T01:17:26.583203+05:30"
+    },
+    {
+      "test_name": "test_subalpha_bw",
+      "operation_name": "subalpha_bw",
+      "runs": [
+        10242.0,
+        10389.0,
+        9941.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 10190.666666666666,
+      "std_deviation_ns": 228.36885368485198,
+      "min_duration_ns": 9941.0,
+      "max_duration_ns": 10389.0,
+      "timestamp": "2026-12-31T01:17:26.588736+05:30"
+    },
+    {
+      "test_name": "test_subtract",
+      "operation_name": "subtract",
+      "runs": [
+        3780.0,
+        3708.0,
+        3964.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3817.3333333333335,
+      "std_deviation_ns": 132.02020047452334,
+      "min_duration_ns": 3708.0,
+      "max_duration_ns": 3964.0,
+      "timestamp": "2026-12-31T01:17:26.581844+05:30"
+    },
+    {
+      "test_name": "test_subtract_",
+      "operation_name": "subtract_",
+      "runs": [
+        3767.0,
+        3702.0,
+        3660.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3709.6666666666665,
+      "std_deviation_ns": 53.91041952473876,
+      "min_duration_ns": 3660.0,
+      "max_duration_ns": 3767.0,
+      "timestamp": "2026-12-31T01:17:26.583311+05:30"
+    },
+    {
+      "test_name": "test_sum",
+      "operation_name": "sum",
+      "runs": [
+        16119.0,
+        16334.0,
+        16082.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 16178.333333333334,
+      "std_deviation_ns": 136.07473436804253,
+      "min_duration_ns": 16082.0,
+      "max_duration_ns": 16334.0,
+      "timestamp": "2026-12-31T01:17:26.584483+05:30"
+    },
+    {
+      "test_name": "test_swiglu",
+      "operation_name": "swiglu",
+      "runs": [
+        10586.0,
+        10711.0,
+        10553.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 10616.666666666666,
+      "std_deviation_ns": 83.34466589610479,
+      "min_duration_ns": 10553.0,
+      "max_duration_ns": 10711.0,
+      "timestamp": "2026-12-31T01:17:26.581498+05:30"
+    },
+    {
+      "test_name": "test_swish",
+      "operation_name": "swish",
+      "runs": [
+        3650.0,
+        3563.0,
+        3652.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3621.6666666666665,
+      "std_deviation_ns": 50.816663933530045,
+      "min_duration_ns": 3563.0,
+      "max_duration_ns": 3652.0,
+      "timestamp": "2026-12-31T01:17:26.580309+05:30"
+    },
+    {
+      "test_name": "test_tan",
+      "operation_name": "tan",
+      "runs": [
+        4153.0,
+        4036.0,
+        4006.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4065.0,
+      "std_deviation_ns": 77.67238891652555,
+      "min_duration_ns": 4006.0,
+      "max_duration_ns": 4153.0,
+      "timestamp": "2026-12-31T01:17:26.579368+05:30"
+    },
+    {
+      "test_name": "test_tan_bw",
+      "operation_name": "tan_bw",
+      "runs": [
+        16005.0,
+        15979.0,
+        16024.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 16002.666666666666,
+      "std_deviation_ns": 22.5905584998099,
+      "min_duration_ns": 15979.0,
+      "max_duration_ns": 16024.0,
+      "timestamp": "2026-12-31T01:17:26.586776+05:30"
+    },
+    {
+      "test_name": "test_tanh",
+      "operation_name": "tanh",
+      "runs": [
+        3174.0,
+        3053.0,
+        3232.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3153.0,
+      "std_deviation_ns": 91.32907532653553,
+      "min_duration_ns": 3053.0,
+      "max_duration_ns": 3232.0,
+      "timestamp": "2026-12-31T01:17:26.579657+05:30"
+    },
+    {
+      "test_name": "test_tanh_bw",
+      "operation_name": "tanh_bw",
+      "runs": [
+        12564.0,
+        12687.0,
+        12613.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 12621.333333333334,
+      "std_deviation_ns": 61.92199393861065,
+      "min_duration_ns": 12564.0,
+      "max_duration_ns": 12687.0,
+      "timestamp": "2026-12-31T01:17:26.586811+05:30"
+    },
+    {
+      "test_name": "test_tanhshrink",
+      "operation_name": "tanhshrink",
+      "runs": [
+        3358.0,
+        3459.0,
+        3428.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 3415.0,
+      "std_deviation_ns": 51.73973328110612,
+      "min_duration_ns": 3358.0,
+      "max_duration_ns": 3459.0,
+      "timestamp": "2026-12-31T01:17:26.580531+05:30"
+    },
+    {
+      "test_name": "test_tanhshrink_bw",
+      "operation_name": "tanhshrink_bw",
+      "runs": [
+        10274.0,
+        10210.0,
+        10363.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 10282.333333333334,
+      "std_deviation_ns": 76.8396598986053,
+      "min_duration_ns": 10210.0,
+      "max_duration_ns": 10363.0,
+      "timestamp": "2026-12-31T01:17:26.586847+05:30"
+    },
+    {
+      "test_name": "test_threshold",
+      "operation_name": "threshold",
+      "runs": [
+        2676.0,
+        2860.0,
+        2759.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2765.0,
+      "std_deviation_ns": 92.14662229295223,
+      "min_duration_ns": 2676.0,
+      "max_duration_ns": 2860.0,
+      "timestamp": "2026-12-31T01:17:26.581023+05:30"
+    },
+    {
+      "test_name": "test_threshold_bw",
+      "operation_name": "threshold_bw",
+      "runs": [
+        11400.0,
+        11604.0,
+        11574.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 11526.0,
+      "std_deviation_ns": 110.14535850411491,
+      "min_duration_ns": 11400.0,
+      "max_duration_ns": 11604.0,
+      "timestamp": "2026-12-31T01:17:26.590261+05:30"
+    },
+    {
+      "test_name": "test_tril",
+      "operation_name": "tril",
+      "runs": [
+        4493.0,
+        4119.0,
+        4247.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4286.333333333333,
+      "std_deviation_ns": 190.07717730788548,
+      "min_duration_ns": 4119.0,
+      "max_duration_ns": 4493.0,
+      "timestamp": "2026-12-31T01:17:26.581060+05:30"
+    },
+    {
+      "test_name": "test_triu",
+      "operation_name": "triu",
+      "runs": [
+        4280.0,
+        4303.0,
+        4288.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4290.333333333333,
+      "std_deviation_ns": 11.67618659209133,
+      "min_duration_ns": 4280.0,
+      "max_duration_ns": 4303.0,
+      "timestamp": "2026-12-31T01:17:26.581096+05:30"
+    },
+    {
+      "test_name": "test_trunc",
+      "operation_name": "trunc",
+      "runs": [
+        2937.0,
+        2783.0,
+        3046.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2922.0,
+      "std_deviation_ns": 132.14007719083563,
+      "min_duration_ns": 2783.0,
+      "max_duration_ns": 3046.0,
+      "timestamp": "2026-12-31T01:17:26.579971+05:30"
+    },
+    {
+      "test_name": "test_trunc_bw",
+      "operation_name": "trunc_bw",
+      "runs": [
+        2474.0,
+        2710.0,
+        2615.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 2599.6666666666665,
+      "std_deviation_ns": 118.74482444861896,
+      "min_duration_ns": 2474.0,
+      "max_duration_ns": 2710.0,
+      "timestamp": "2026-12-31T01:17:26.586884+05:30"
+    },
+    {
+      "test_name": "test_var",
+      "operation_name": "var",
+      "runs": [
+        28446.0,
+        28335.0,
+        28385.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 28388.666666666668,
+      "std_deviation_ns": 55.59076661940662,
+      "min_duration_ns": 28335.0,
+      "max_duration_ns": 28446.0,
+      "timestamp": "2026-12-31T01:17:26.584552+05:30"
+    },
+    {
+      "test_name": "test_var_hw",
+      "operation_name": "var_hw",
+      "runs": [
+        28388.0,
+        28549.0,
+        28432.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 28456.333333333332,
+      "std_deviation_ns": 83.21257917726942,
+      "min_duration_ns": 28388.0,
+      "max_duration_ns": 28549.0,
+      "timestamp": "2026-12-31T01:17:26.581735+05:30"
+    },
+    {
+      "test_name": "test_where",
+      "operation_name": "where",
+      "runs": [
+        4657.0,
+        4843.0,
+        4740.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4746.666666666667,
+      "std_deviation_ns": 93.17903913076876,
+      "min_duration_ns": 4657.0,
+      "max_duration_ns": 4843.0,
+      "timestamp": "2026-12-31T01:17:26.584202+05:30"
+    },
+    {
+      "test_name": "test_where_bw",
+      "operation_name": "where_bw",
+      "runs": [
+        8028.0,
+        7938.0,
+        8006.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 7990.666666666667,
+      "std_deviation_ns": 46.918368826434424,
+      "min_duration_ns": 7938.0,
+      "max_duration_ns": 8028.0,
+      "timestamp": "2026-12-31T01:17:26.588877+05:30"
+    },
+    {
+      "test_name": "test_xielu",
+      "operation_name": "xielu",
+      "runs": [
+        6535.0,
+        6344.0,
+        6243.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 6374.0,
+      "std_deviation_ns": 148.29362764461592,
+      "min_duration_ns": 6243.0,
+      "max_duration_ns": 6535.0,
+      "timestamp": "2026-12-31T01:17:26.579223+05:30"
+    },
+    {
+      "test_name": "test_xlogy",
+      "operation_name": "xlogy",
+      "runs": [
+        4934.0,
+        5021.0,
+        4828.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 4927.666666666667,
+      "std_deviation_ns": 96.65574650962732,
+      "min_duration_ns": 4828.0,
+      "max_duration_ns": 5021.0,
+      "timestamp": "2026-12-31T01:17:26.583019+05:30"
+    },
+    {
+      "test_name": "test_xlogy_bw",
+      "operation_name": "xlogy_bw",
+      "runs": [
+        48234.0,
+        48261.0,
+        48190.0
+      ],
+      "successful_runs": 3,
+      "average_duration_ns": 48228.333333333336,
+      "std_deviation_ns": 35.83759664560855,
+      "min_duration_ns": 48190.0,
+      "max_duration_ns": 48261.0,
+      "timestamp": "2026-12-31T01:17:26.588610+05:30"
+    }
+  ]
+}
