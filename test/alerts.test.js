@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runAlerts, computeChanges, computeLost, opsForSubscriber, comboLabel } from '../worker/alerts.js';
+import { runAlerts, computeChanges, computeLost, isInterruptedRun, opsForSubscriber, comboLabel } from '../worker/alerts.js';
 import { alertEmail, MAX_OPS_PER_EMAIL, MAX_LOST_PER_GROUP } from '../worker/email.js';
 import { makeEnv, fakeAssets, stubEmail } from './helpers.js';
 
@@ -359,4 +359,39 @@ test('alertEmail: lost timings sit beside threshold crossings, capped and escape
   });
   assert.equal(plain.subject, 'TTNN Performance Alert: 1 operation(s) crossed your thresholds');
   assert.doesNotMatch(plain.html, /No timing in the latest run/);
+});
+
+test('runAlerts: an interrupted run does not report the operations it never reached as lost', async () => {
+  const counts = (total_tests, successful_tests, failed_tests) => ({ total_tests, successful_tests, failed_tests });
+  assert.equal(isInterruptedRun(counts(296, 294, 2)), false);
+  assert.equal(isInterruptedRun(counts(296, 120, 1)), true);
+  assert.equal(isInterruptedRun(counts(0, 0, 0)), true);
+  assert.equal(isInterruptedRun({}), false); // no counts recorded: not known to be interrupted
+  assert.equal(isInterruptedRun(undefined), false);
+
+  const run = async (latestCounts) => {
+    const files = fixture();
+    files['data/workflow/bf16/32x32/2026-01-02.json'] = file({ add: 1000 }); // exp and relu missing
+    Object.assign(files['data/workflow/index.json'].combos.bf16_32x32.files[0], latestCounts);
+    const env = makeEnv({ ASSETS: fakeAssets(files) });
+    await addConfirmed(env.DB, 'a@example.com', null, 50);
+    const mail = stubEmail();
+    try {
+      const summary = await runAlerts(env, { sleep: noSleep });
+      return { summary, sent: mail.sent };
+    } finally {
+      mail.restore();
+    }
+  };
+
+  // The shard died after one test: nothing is "lost", nobody is emailed.
+  const interrupted = await run(counts(3, 1, 0));
+  assert.equal(interrupted.summary.lost, 0);
+  assert.equal(interrupted.sent.length, 0);
+
+  // The run finished and two tests failed: that is news.
+  const finished = await run(counts(3, 1, 2));
+  assert.equal(finished.summary.lost, 2);
+  assert.equal(finished.sent.length, 1);
+  assert.match(finished.sent[0].subject, /2 produced no timing/);
 });
