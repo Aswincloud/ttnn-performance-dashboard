@@ -54,6 +54,13 @@ it. A subscriber gets at most one email per run; it lists the operations that
 crossed their thresholds, grouped by combo, biggest changes first (capped at
 60 operations, with a count of what was left out).
 
+Subscribers who watch degradations are also told when an operation that had a
+timing in the previous measurement has **none** in the latest one (the test
+failed or was removed). No percentage threshold can catch that, since there is
+no number to compare. Operations that never had a timing on a combo are not
+reported. Each operation name in the email links to its trend chart on the
+dashboard.
+
 ### Idempotency
 
 Each run records `last_alert_key:<combo> = "<measurement_date>|<git_commit_id>"`

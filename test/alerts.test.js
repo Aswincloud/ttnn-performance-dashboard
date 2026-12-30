@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runAlerts, computeChanges, opsForSubscriber, comboLabel } from '../worker/alerts.js';
-import { alertEmail, MAX_OPS_PER_EMAIL } from '../worker/email.js';
+import { runAlerts, computeChanges, computeLost, opsForSubscriber, comboLabel } from '../worker/alerts.js';
+import { alertEmail, MAX_OPS_PER_EMAIL, MAX_LOST_PER_GROUP } from '../worker/email.js';
 import { makeEnv, fakeAssets, stubEmail } from './helpers.js';
 
 const file = (results) => ({ results: Object.entries(results).map(([operation_name, average_duration_ns]) => ({ operation_name, average_duration_ns })) });
@@ -300,4 +300,63 @@ test('alertEmail links each operation and combo to its view on the dashboard', a
   } finally {
     mail.restore();
   }
+});
+
+test('computeLost lists operations whose timing disappeared, not ones that never had one', () => {
+  const previous = file({ add: 100, exp: 100, relu: 100 });
+  const latest = { results: [
+    { operation_name: 'add', average_duration_ns: 100 },
+    { operation_name: 'relu', average_duration_ns: null }, // present, but no number
+    { operation_name: 'softcap' },                          // never had a timing
+    { operation_name: 'brand_new', average_duration_ns: 5 },
+  ] };
+  assert.deepEqual(computeLost(latest, previous), ['exp', 'relu']);
+  assert.deepEqual(computeLost(previous, previous), []);
+  assert.deepEqual(computeLost({}, {}), []);
+});
+
+test('runAlerts: a lost timing is reported to subscribers who watch degradations', async () => {
+  const files = fixture();
+  // relu stops producing a timing on N150; nothing crosses a 50% threshold.
+  files['data/workflow/bf16/32x32/2026-01-02.json'] = file({ add: 1300, exp: 1010 });
+  const env = makeEnv({ ASSETS: fakeAssets(files) });
+  await addConfirmed(env.DB, 'degrade@example.com', null, 50);
+  await addConfirmed(env.DB, 'improve@example.com', 50, null);
+  const mail = stubEmail();
+  try {
+    const summary = await runAlerts(env, { sleep: noSleep });
+    assert.equal(summary.lost, 1);
+    assert.equal(summary.sent, 1);
+    assert.deepEqual(mail.sent.map((m) => m.to), [['degrade@example.com']]);
+    const [email] = mail.sent;
+    assert.equal(email.subject, 'TTNN Performance Alert: 1 produced no timing');
+    assert.match(email.html, /No timing in the latest run/);
+    assert.match(email.html, /\?combos=bf16_32x32&amp;op=relu"[^>]*>relu<\/a>/);
+    // The other combo lost nothing and crossed nothing: it is not in the email.
+    assert.doesNotMatch(email.html, /P100a/);
+    // Processed once: the next run does not repeat it.
+    assert.equal((await runAlerts(env, { sleep: noSleep })).skipped, 'no new measurements');
+  } finally {
+    mail.restore();
+  }
+});
+
+test('alertEmail: lost timings sit beside threshold crossings, capped and escaped', () => {
+  const op = { operation_name: 'add', previous_avg_ns: 100, latest_avg_ns: 150, change_percent: 50, change_type: 'regression' };
+  const lost = ['<b>x</b>', ...Array.from({ length: MAX_LOST_PER_GROUP + 4 }, (_, i) => `op${String(i).padStart(2, '0')}`)];
+  const { subject, html } = alertEmail({
+    siteUrl: 'https://dash.example', unsubscribeUrl: 'u', subscriber: { improve_pct: null, degrade_pct: 5 },
+    groups: [{ label: 'N150 · bf16 · 32x32', combo: 'bf16_32x32', meta: {}, ops: [op], lost }],
+  });
+  assert.equal(subject, `TTNN Performance Alert: 1 operation(s) crossed your thresholds, ${lost.length} produced no timing`);
+  assert.match(html, /and 5 more/);
+  assert.doesNotMatch(html, /<b>x/);
+  assert.match(html, /&lt;b&gt;x/);
+  // Without lost timings the subject is what it always was.
+  const plain = alertEmail({
+    siteUrl: 's', unsubscribeUrl: 'u', subscriber: { improve_pct: null, degrade_pct: 5 },
+    groups: [{ label: 'x', meta: {}, ops: [op] }],
+  });
+  assert.equal(plain.subject, 'TTNN Performance Alert: 1 operation(s) crossed your thresholds');
+  assert.doesNotMatch(plain.html, /No timing in the latest run/);
 });

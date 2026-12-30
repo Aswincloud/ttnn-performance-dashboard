@@ -181,11 +181,16 @@ function opBlock(op, link = null) {
 // were left out.
 export const MAX_OPS_PER_EMAIL = 60;
 
+// Longest list of "no timing" operation names spelled out per combo.
+export const MAX_LOST_PER_GROUP = 30;
+
 // Tailored alert email for one subscriber: only the ops that crossed THEIR
 // thresholds, grouped by combo (board · dtype · shape) and split into
 // degradations and improvements, with an unsubscribe link.
 //
-// groups: [{ label, combo?, meta: { measurement_date, previous_date, git_commit_id }, ops }]
+// groups: [{ label, combo?, meta: { measurement_date, previous_date, git_commit_id }, ops, lost? }]
+// `lost` lists operations that had a timing in the previous run and none in the
+// latest (names only: there is no number to show).
 // With `combo` (the combo key, e.g. "p100a_bf16_32x32") each operation name and
 // the group heading link to that view on the dashboard.
 export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, groups }) {
@@ -194,6 +199,7 @@ export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, groups }) {
   const total = all.length;
   const regressionCount = all.filter((o) => o.change_type === 'regression').length;
   const improvementCount = total - regressionCount;
+  const lostCount = groups.reduce((n, g) => n + (g.lost ? g.lost.length : 0), 0);
 
   // Global cut-off: the smallest |change| that still makes the list.
   const shown = new Set([...all].sort(byMagnitude).slice(0, MAX_OPS_PER_EMAIL));
@@ -206,19 +212,27 @@ export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, groups }) {
   let body = `
     <div class="header">
       <h2>TTNN Performance Alert</h2>
-      <p>${total} operation(s) crossed your thresholds (${esc(watchParts.join(', '))}).</p>
+      <p>${total} operation(s) crossed your thresholds (${esc(watchParts.join(', '))}).${
+        lostCount ? ` ${lostCount} operation(s) that had a timing in the previous run produced none in the latest.` : ''
+      }</p>
     </div>
     <div class="summary">
       <table>
         <tr><th>Metric</th><th>Count</th></tr>
         <tr style="background-color:#f8d7da;"><td>Degradations (slower)</td><td><strong>${regressionCount}</strong></td></tr>
-        <tr style="background-color:#d4edda;"><td>Improvements (faster)</td><td><strong>${improvementCount}</strong></td></tr>
+        <tr style="background-color:#d4edda;"><td>Improvements (faster)</td><td><strong>${improvementCount}</strong></td></tr>${
+          lostCount
+            ? `
+        <tr style="background-color:#fff3cd;"><td>No timing in the latest run</td><td><strong>${lostCount}</strong></td></tr>`
+            : ''
+        }
       </table>
     </div>`;
 
   for (const g of groups) {
     const ops = g.ops.filter((o) => shown.has(o)).sort(byMagnitude);
-    if (ops.length === 0) continue;
+    const lost = g.lost || [];
+    if (ops.length === 0 && lost.length === 0) continue;
     const regressions = ops.filter((o) => o.change_type === 'regression');
     const improvements = ops.filter((o) => o.change_type === 'improvement');
     const commit = String(g.meta.git_commit_id || 'unknown').slice(0, 8);
@@ -240,6 +254,16 @@ export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, groups }) {
     if (improvements.length) {
       body += `<h4 style="color:#28a745;">⬆️ Improvements (faster)</h4>${improvements.map(block).join('')}`;
     }
+    if (lost.length) {
+      const names = lost.slice(0, MAX_LOST_PER_GROUP).map((name) => {
+        const link = dashboardLink(siteUrl, g.combo, name);
+        return link ? `<a href="${esc(link)}" style="color:#1d4ed8;">${esc(name)}</a>` : esc(name);
+      });
+      const more = lost.length - names.length;
+      body += `<h4 style="color:#856404;">⚠️ No timing in the latest run</h4>
+      <p>These ran in the previous measurement and produced no timing in the latest one (the test failed or was removed):</p>
+      <p class="metric">${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}</p>`;
+    }
   }
 
   if (omitted > 0) {
@@ -254,6 +278,10 @@ export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, groups }) {
       <a class="unsub" href="${esc(unsubscribeUrl)}">Unsubscribe</a> from these alerts.
     </p>`;
 
-  const subject = `TTNN Performance Alert: ${total} operation(s) crossed your thresholds`;
+  // The subject leads with whichever kind of news there is.
+  const subjectParts = [];
+  if (total > 0 || lostCount === 0) subjectParts.push(`${total} operation(s) crossed your thresholds`);
+  if (lostCount > 0) subjectParts.push(`${lostCount} produced no timing`);
+  const subject = `TTNN Performance Alert: ${subjectParts.join(', ')}`;
   return { subject, html: page(body) };
 }
