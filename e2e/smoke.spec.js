@@ -126,13 +126,15 @@ test.describe('phone, two combos compared', () => {
     const firstRows = page.locator('tbody tr');
     await expect(firstRows.nth(0).getByText('N150 · bf16 · 32²')).toBeVisible();
     await expect(firstRows.nth(1).getByText('P100a · bf16 · 32²')).toBeVisible();
+    // The combo cell is still a table cell, with a real button inside it.
+    await expect(firstRows.nth(1).getByRole('cell').first().getByRole('button', { name: /open trend chart/ })).toBeVisible();
   });
 });
 
 test('trend dialog overlays every compared combo and manages focus', async ({ page }) => {
   await withCombos(page, ['bf16_32x32', 'p100a_bf16_32x32']);
   await page.goto('/');
-  const opener = page.locator('tbody td[role="button"]').nth(1); // first op, P100a sub-row
+  const opener = page.getByRole('button', { name: /: open trend chart$/ }).nth(1); // first op, P100a sub-row
   await expect(opener).toBeVisible({ timeout: 15_000 });
   await opener.click();
 
@@ -317,3 +319,22 @@ test('a render crash shows a recovery screen, not a blank page', async ({ page }
   await expect(alert.getByRole('button', { name: 'Reload', exact: true })).toBeVisible();
   await expect(alert.getByRole('button', { name: 'Reset saved view and reload' })).toBeVisible();
 });
+
+for (const width of [1024, 1280]) {
+  test.describe(`laptop width ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } });
+
+    test('the table controls stay inside their card and the page does not scroll sideways', async ({ page }) => {
+      await page.goto('/');
+      const last = page.getByRole('button', { name: 'Degraded', exact: true });
+      await expect(last).toBeVisible({ timeout: 15_000 });
+      const { buttonRight, cardRight, pageOverflows } = await last.evaluate((button) => ({
+        buttonRight: button.getBoundingClientRect().right,
+        cardRight: button.closest('.card').getBoundingClientRect().right,
+        pageOverflows: document.documentElement.scrollWidth > window.innerWidth,
+      }));
+      expect(buttonRight).toBeLessThanOrEqual(cardRight);
+      expect(pageOverflows).toBe(false);
+    });
+  });
+}

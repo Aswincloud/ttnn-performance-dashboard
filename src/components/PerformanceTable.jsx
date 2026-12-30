@@ -940,25 +940,27 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               for a sparkline), but when combos are compared it stays as a narrow
               frozen column carrying the combo name — otherwise the sub-rows of
               an operation cannot be told apart. */}
+          {/* A real <button> inside the cell: `role="button"` on the <td> itself
+              replaced its cell role, so screen readers lost the column. */}
           <td
-            className={`${multi ? '' : 'hidden md:table-cell'} table-cell-sticky table-sticky-left-180 ${stickyBg} group-hover:bg-blue-50 dark:group-hover:bg-slate-700 border-r border-gray-200 dark:border-slate-700 transition-colors duration-150 py-1 px-1 md:px-2 cursor-zoom-in`}
-            onClick={openChart}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChart(); } }}
-            title={multi ? `${comboLabels[s.combo] || s.combo} — click to enlarge trend` : 'Click to enlarge trend'}
-            aria-label={`${operation.operation_name}${multi ? `, ${comboLabels[s.combo] || s.combo}` : ''}: open trend chart`}
+            className={`${multi ? '' : 'hidden md:table-cell'} table-cell-sticky table-sticky-left-180 ${stickyBg} group-hover:bg-blue-50 dark:group-hover:bg-slate-700 border-r border-gray-200 dark:border-slate-700 transition-colors duration-150 p-0`}
           >
-            <div className="flex flex-col items-center justify-center gap-0.5">
+            <button
+              type="button"
+              onClick={openChart}
+              className="flex w-full flex-col items-center justify-center gap-0.5 py-1 px-1 md:px-2 min-h-10 cursor-zoom-in rounded focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:-outline-offset-2"
+              title={multi ? `${comboLabels[s.combo] || s.combo} — click to enlarge trend` : 'Click to enlarge trend'}
+              aria-label={`${operation.operation_name}${multi ? `, ${comboLabels[s.combo] || s.combo}` : ''}: open trend chart`}
+            >
               {multi && (
                 <span className="text-[9px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300 text-center leading-tight md:whitespace-nowrap">
                   {comboLabels[s.combo] || s.combo}
                 </span>
               )}
-              <div className={multi ? 'hidden md:block' : ''}>
+              <span className={multi ? 'hidden md:block' : 'block'}>
                 <RowSparkline values={displayedDateColumns.map(d => s.dailyPerformance[d.date]?.duration_ns).filter(v => v != null)} />
-              </div>
-            </div>
+              </span>
+            </button>
           </td>
           {renderDateCells(s.dailyPerformance)}
         </tr>
@@ -1103,7 +1105,13 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
         </div>
 
         {/* Rows 2 & 3 — 4-column grid: Filter / Display / Actions / Sort */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1fr_1.5fr_1fr_1fr] gap-3">
+        {/* Two columns until there is room for four. The four-column tracks are
+            minmax(0, …) so a track can never grow past its share: with plain
+            `fr` the nowrap controls set a minimum width, and between 1024 and
+            1280 px the grid overflowed the card (and, below ~1100 px, made the
+            whole page scroll sideways). Four columns need ~1360 px to show
+            the date range uncut. */}
+        <div className="grid grid-cols-1 md:max-[1359px]:grid-cols-2 min-[1360px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3">
           {/* Col 1 — Filter */}
           <div className="flex flex-col gap-2">
             <div className="hidden md:block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Filter</div>
@@ -1357,7 +1365,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               <button
                 onClick={() => handlePerformanceSort('none')}
                 aria-pressed={performanceSort === 'none'}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap ${
+                className={`flex-1 px-2 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap ${
                   performanceSort === 'none'
                     ? 'bg-blue-600 text-white'
                     : 'bg-white dark:bg-slate-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-600'
@@ -1368,7 +1376,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               <button
                 onClick={() => handlePerformanceSort('most-improved')}
                 aria-pressed={performanceSort === 'most-improved'}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap border-l border-gray-300 dark:border-slate-600 ${
+                className={`flex-1 px-2 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap border-l border-gray-300 dark:border-slate-600 ${
                   performanceSort === 'most-improved'
                     ? 'bg-green-600 text-white'
                     : 'bg-white dark:bg-slate-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-600'
@@ -1379,7 +1387,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
               <button
                 onClick={() => handlePerformanceSort('most-degraded')}
                 aria-pressed={performanceSort === 'most-degraded'}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap border-l border-gray-300 dark:border-slate-600 ${
+                className={`flex-1 px-2 py-2 text-sm font-medium transition-all duration-300 ease-in-out flex items-center justify-center whitespace-nowrap border-l border-gray-300 dark:border-slate-600 ${
                   performanceSort === 'most-degraded'
                     ? 'bg-red-600 text-white'
                     : 'bg-white dark:bg-slate-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-600'
