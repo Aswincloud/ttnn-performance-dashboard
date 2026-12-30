@@ -272,3 +272,45 @@ test('the daily run clears old confirmation stamps and keeps alert bookkeeping',
     'last_alert_key:bf16_32x32',
   ]);
 });
+
+test('the body cap counts bytes actually received, not characters or the declared length', async () => {
+  const env = makeEnv();
+  const mail = stubEmail();
+  try {
+    // 2,500 two-byte characters: under the cap as characters, over it as bytes.
+    const wide = JSON.stringify({ email: 'a@example.com', degrade_pct: 10, pad: 'é'.repeat(2500) });
+    assert.equal((await call(env, post('/api/subscribe', wide))).status, 413);
+
+    // A streamed body with no Content-Length is cut off once it passes the cap.
+    let pulled = 0;
+    const endless = new ReadableStream({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(new TextEncoder().encode('x'.repeat(1024)));
+      },
+    });
+    const streamed = new Request(`${SITE}/api/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: endless,
+      duplex: 'half',
+    });
+    assert.equal((await call(env, streamed)).status, 413);
+    assert.ok(pulled < 20, `read ${pulled} chunks of an endless body`);
+
+    // A declared length that understates the body does not get it through.
+    const lying = post('/api/subscribe', JSON.stringify({ email: 'a@example.com', pad: 'x'.repeat(5000) }), {
+      'Content-Length': '10',
+    });
+    assert.equal((await call(env, lying)).status, 413);
+
+    assert.equal(env.DB.subscribers.length, 0);
+    assert.equal(mail.sent.length, 0);
+
+    // A normal multi-byte body is still decoded correctly.
+    const ok = await call(env, post('/api/subscribe', { email: 'a@example.com', degrade_pct: 10, note: 'naïve ✓' }));
+    assert.equal(ok.status, 200);
+  } finally {
+    mail.restore();
+  }
+});
