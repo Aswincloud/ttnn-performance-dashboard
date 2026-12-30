@@ -1,7 +1,8 @@
-import React, { useState, useMemo, useRef, useEffect, useCallback, Suspense, lazy } from 'react';
-import { Search, ChevronUp, ChevronDown, Filter, BarChart3, TrendingUp, TrendingDown, Minus, Eye, EyeOff, Loader2, Download, X } from 'lucide-react';
+import React, { useState, useMemo, useRef, useEffect, useCallback, useDeferredValue, Suspense, lazy } from 'react';
+import { Search, ChevronUp, ChevronDown, Filter, BarChart3, TrendingUp, TrendingDown, Minus, Eye, EyeOff, Loader2, Download, X, Link2, Check } from 'lucide-react';
 import { getOperationCategory } from '../utils/operationCategory.js';
-import { toCsv, resolveSortConfig, buildChartRows, maxSeriesPoints, latestDayChanges } from '../utils/tableUtils.js';
+import { toCsv, resolveSortConfig, buildChartRows, maxSeriesPoints, latestDayChanges, compareDurations, parseStored } from '../utils/tableUtils.js';
+import { deepLinkQuery } from '../utils/deepLink.js';
 import { useDialogFocus } from '../utils/useDialogFocus.js';
 
 // Recharts is heavy (~110KB gzipped) and only needed when the user opens the
@@ -74,12 +75,15 @@ const PerformanceLegend = () => (
 // (e.g. category names rename, sort keys change). Bump suffix to force-reset.
 const PREFS_PREFIX = 'ttnn-dash:v1:';
 
-const usePersistedState = (key, initialValue) => {
+// `isValid` guards what comes back out of storage: a value of the wrong shape
+// (written by an older version, or edited by hand) falls back to the default
+// instead of crashing the render — e.g. `selectedCategories.includes` on a
+// string, or a unit the formatter does not know.
+const usePersistedState = (key, initialValue, isValid) => {
   const storageKey = `${PREFS_PREFIX}${key}`;
   const [value, setValue] = useState(() => {
     try {
-      const raw = localStorage.getItem(storageKey);
-      return raw !== null ? JSON.parse(raw) : initialValue;
+      return parseStored(localStorage.getItem(storageKey), initialValue, isValid);
     } catch {
       return initialValue;
     }
@@ -133,6 +137,10 @@ const RowSparkline = ({ values, width = 80, height = 22, maxPoints = 30 }) => {
   );
 };
 
+const UNITS = ['ns', 'μs', 'ms', 's'];
+const isBoolean = (v) => typeof v === 'boolean';
+const isStringArray = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
 // Number of categorical series colours defined as --series-N in index.css.
 const SERIES_COLOR_COUNT = 8;
 
@@ -178,6 +186,18 @@ const LazyMount = ({ height, children }) => {
 // one line per combo (the clicked sub-row's line heavier) plus a legend.
 const ChartModal = ({ operationName, category, categoryClass, series, emphasis, rows, unit, onClose }) => {
   const dialogRef = useDialogFocus(true);
+  const [copied, setCopied] = useState(false);
+  // A link that reopens this chart with the same combos compared.
+  const copyLink = async () => {
+    const query = deepLinkQuery({ combos: series.filter((s) => s.named).map((s) => s.key), op: operationName });
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}${query}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard blocked (permissions / insecure context): nothing to copy to.
+    }
+  };
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -211,13 +231,24 @@ const ChartModal = ({ operationName, category, categoryClass, series, emphasis, 
               </span>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors shrink-0 ml-3"
-            aria-label="Close chart"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-3 shrink-0 ml-3">
+            <button
+              type="button"
+              onClick={copyLink}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors"
+              title="Copy a link that opens this chart"
+            >
+              {copied ? <Check className="h-4 w-4 text-green-600" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
+              <span aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</span>
+            </button>
+            <button
+              onClick={onClose}
+              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
+              aria-label="Close chart"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
         <div className="p-6 flex-1 overflow-auto">
           {multi && <ChartLegend series={series} emphasis={emphasis} className="mb-3" />}
@@ -264,31 +295,63 @@ const SortableHeader = ({ children, sortKey, className = "", sortConfig, perform
   </th>
 );
 
-const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll, onLoadAllData, hasMoreDays, totalAvailable, currentlyLoaded }) => {
-  const [searchTerm, setSearchTerm] = useState('');
+const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll, onLoadAllData, hasMoreDays, totalAvailable, currentlyLoaded, initialSearch = '', initialOp = null }) => {
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
+  // The table can be tens of thousands of cells once the full history is
+  // loaded; filtering it on a deferred copy keeps typing responsive.
+  const deferredSearchTerm = useDeferredValue(searchTerm);
   const [storedSortConfig, setSortConfig] = usePersistedState('sortConfig', { key: 'operation_name', direction: 'asc' });
-  const [selectedUnit, setSelectedUnit] = usePersistedState('selectedUnit', 'ns');
-  const [performanceSort, setPerformanceSort] = usePersistedState('performanceSort', 'none');
+  const [selectedUnit, setSelectedUnit] = usePersistedState('selectedUnit', 'ns', (v) => UNITS.includes(v));
+  const [performanceSort, setPerformanceSort] = usePersistedState('performanceSort', 'none', (v) => ['none', 'most-improved', 'most-degraded'].includes(v));
   const [selectedCategories, setSelectedCategories] = usePersistedState('selectedCategories', [
     'Unary', 'Binary Arithmetic', 'Binary Comparison', 'Binary Logical',
     'Ternary', 'Reduction', 'Complex'
-  ]);
+  ], isStringArray);
   const [showFilters, setShowFilters] = useState(false);
-  const [showAllColumns, setShowAllColumns] = usePersistedState('showAllColumns', true);
-  const [groupByCategory, setGroupByCategory] = usePersistedState('groupByCategory', false);
-  const [viewMode, setViewMode] = usePersistedState('viewMode', 'table');
+  const [showAllColumns, setShowAllColumns] = usePersistedState('showAllColumns', true, isBoolean);
+  const [groupByCategory, setGroupByCategory] = usePersistedState('groupByCategory', false, isBoolean);
+  const [viewMode, setViewMode] = usePersistedState('viewMode', 'table', (v) => v === 'table' || v === 'chart');
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [chartModalOp, setChartModalOp] = useState(null);
+  // Operation named by a link (?op=…): its chart is open from the first render
+  // and forgotten once closed. A name that is not in the data the link loaded
+  // is dropped straight away, so it cannot pop a chart open later when another
+  // combo is ticked.
+  const [linkedOp, setLinkedOp] = useState(() =>
+    initialOp && (dailyData || []).some((day) => day.results?.some((r) => r?.operation_name === initialOp))
+      ? initialOp
+      : null
+  );
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const filterRef = useRef(null);
   const tableScrollRef = useRef(null);
   const exportRef = useRef(null);
 
-  const closeChartModal = useCallback(() => setChartModalOp(null), []);
+  const closeChartModal = useCallback(() => {
+    setChartModalOp(null);
+    setLinkedOp(null);
+  }, []);
 
-  // Close dropdowns when clicking outside
+  // Close dropdowns when clicking outside, or on Escape
+  useEffect(() => {
+    function handleEscape(event) {
+      if (event.key !== 'Escape') return;
+      // Give focus back to the button of a menu that had it, so the keyboard
+      // user is not dropped at the top of the page.
+      for (const ref of [filterRef, exportRef]) {
+        if (ref.current && ref.current.contains(document.activeElement)) {
+          ref.current.querySelector('button[aria-expanded]')?.focus();
+        }
+      }
+      setShowFilters(false);
+      setShowExportMenu(false);
+    }
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, []);
+
   useEffect(() => {
     function handleClickOutside(event) {
       if (filterRef.current && !filterRef.current.contains(event.target)) {
@@ -640,7 +703,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
 
   const filteredAndSortedData = useMemo(() => {
     let filtered = processedData.filter(op => {
-      const matchesSearch = op.operation_name.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = op.operation_name.toLowerCase().includes(deferredSearchTerm.trim().toLowerCase());
       const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(getOperationCategory(op.operation_name));
       return matchesSearch && matchesCategory;
     });
@@ -670,21 +733,18 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
             return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
           }
         } else {
-          // Sorting by a date column
-          const aValue = a.dailyPerformance[sortConfig.key]?.duration_ns || Infinity;
-          const bValue = b.dailyPerformance[sortConfig.key]?.duration_ns || Infinity;
-          
-          if (sortConfig.direction === 'asc') {
-            return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
-          } else {
-            return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
-          }
+          // Sorting by a date column; operations with no timing that day go last.
+          return compareDurations(
+            a.dailyPerformance[sortConfig.key]?.duration_ns,
+            b.dailyPerformance[sortConfig.key]?.duration_ns,
+            sortConfig.direction
+          );
         }
       });
     }
 
     return filtered;
-  }, [processedData, searchTerm, sortConfig, performanceSort, dateColumns, selectedCategories]);
+  }, [processedData, deferredSearchTerm, sortConfig, performanceSort, dateColumns, selectedCategories]);
 
   // Auto-scroll to rightmost column (latest results) on data load
   useEffect(() => {
@@ -1105,7 +1165,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
           <div className={`${showMobileFilters ? 'flex' : 'hidden'} md:flex flex-col gap-2`}>
             <div className="hidden md:block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Display</div>
             <div className="flex border border-gray-300 dark:border-slate-600 rounded-lg overflow-hidden h-10">
-              {['ns', 'μs', 'ms', 's'].map((unit) => (
+              {UNITS.map((unit) => (
                 <button
                   key={unit}
                   onClick={() => setSelectedUnit(unit)}
@@ -1512,18 +1572,24 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
          </div>
        </div>
 
-       {chartModalOp && (() => {
+       {(() => {
+         // What the dialog shows: the row / strip entry the reader clicked, or
+         // else the operation a link asked for.
+         const modalOp = chartModalOp
+           || (linkedOp && processedData.find((o) => o.operation_name === linkedOp))
+           || null;
+         if (!modalOp) return null;
          // One line per compared combo; the clicked sub-row's combo (or the
          // primary one, when opened from the latest-day strip) is emphasised.
-         const series = chartSeriesFor(chartModalOp);
-         const category = getOperationCategory(chartModalOp.operation_name);
+         const series = chartSeriesFor(modalOp);
+         const category = getOperationCategory(modalOp.operation_name);
          return (
            <ChartModal
-             operationName={chartModalOp.operation_name}
+             operationName={modalOp.operation_name}
              category={category}
              categoryClass={getCategoryColor(category)}
              series={series}
-             emphasis={chartModalOp.activeCombo ?? null}
+             emphasis={modalOp.activeCombo ?? null}
              rows={buildChartRows(displayedDateColumns, series, toUnit)}
              unit={selectedUnit}
              onClose={closeChartModal}

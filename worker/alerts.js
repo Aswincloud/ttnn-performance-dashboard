@@ -192,7 +192,7 @@ export async function runAlerts(env, { sleep = defaultSleep } = {}) {
   for (const sub of subscribers) {
     const id = await emailHash(sub.email);
     const matching = groups
-      .map((g) => ({ group: g, label: g.label, meta: g.meta, ops: opsForSubscriber(g.changes, sub) }))
+      .map((g) => ({ group: g, combo: g.combo, label: g.label, meta: g.meta, ops: opsForSubscriber(g.changes, sub) }))
       .filter((g) => g.ops.length > 0);
     // Skip what this subscriber already received in an earlier, partly failed run.
     const subGroups = matching.filter((g) => !delivered.get(g.group).has(id));

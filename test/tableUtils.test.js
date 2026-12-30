@@ -7,6 +7,8 @@ import {
   resolveSortConfig,
   buildChartRows,
   maxSeriesPoints,
+  compareDurations,
+  parseStored,
 } from '../src/utils/tableUtils.js';
 
 test('mapLimit keeps order and never exceeds the concurrency limit', async () => {
@@ -133,4 +135,25 @@ test('latestDayChanges reports every compared combo, biggest change first', asyn
   );
   assert.deepEqual(improvements.map((c) => [c.name, c.combo, Math.round(c.pct)]), [['exp', 'bf16_32x32', -10]]);
   assert.deepEqual(latestDayChanges(ops, '2026-12-27', '2026-12-26', 50), { regressions: [], improvements: [] });
+});
+
+test('compareDurations puts missing timings last in both directions', () => {
+  const sort = (values, direction) => [...values].sort((a, b) => compareDurations(a, b, direction));
+  const values = [300, undefined, 100, null, 200, 0, NaN];
+  assert.deepEqual(sort(values, 'asc').slice(0, 3), [100, 200, 300]);
+  assert.deepEqual(sort(values, 'desc').slice(0, 3), [300, 200, 100]);
+  for (const direction of ['asc', 'desc']) {
+    for (const v of sort(values, direction).slice(3)) assert.ok(!(v > 0), `${v} should sort last`);
+  }
+  assert.equal(compareDurations(undefined, null, 'desc'), 0);
+});
+
+test('parseStored falls back on missing, unparseable or invalid values', () => {
+  const isUnit = (v) => ['ns', 'ms'].includes(v);
+  assert.equal(parseStored(null, 'ns', isUnit), 'ns');
+  assert.equal(parseStored('"ms"', 'ns', isUnit), 'ms');
+  assert.equal(parseStored('"parsecs"', 'ns', isUnit), 'ns');
+  assert.equal(parseStored('{not json', 'ns', isUnit), 'ns');
+  assert.deepEqual(parseStored('"Unary"', ['Unary'], Array.isArray), ['Unary']);
+  assert.deepEqual(parseStored('{"a":1}', null), { a: 1 }); // no validator: any JSON
 });

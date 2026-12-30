@@ -134,6 +134,8 @@ Run it from the tt-metal root, which has the `pytest.ini` the harness relies on 
 - **Compare** any of the 8 combos side by side, with one sub-row per combo under each op and one line per combo in the trend charts.
 - **Latest day** strip: regressions and improvements of at least 5% against the previous day.
 - **Failed tests**: the banner names the tests that produced no timing in the latest run.
+- **Stale data**: if a compared combo has no result from the last 36 hours, the banner says so and since when, so an old run is never mistaken for last night's.
+- **Links**: `/?combos=bf16_32x32,p100a_bf16_32x32&op=relu` opens those combos with that operation's trend chart (`q=` pre-fills the search). The chart dialog has a **Copy link** button, and alert emails link each operation this way.
 - **Table / Charts**, unit switch (ns/µs/ms/s), category filter, search, date range, CSV export.
 - **Get Alerts**: subscribe with your own improvement and degradation thresholds, confirmed by double opt-in. See [docs/PERFORMANCE_ALERTS.md](docs/PERFORMANCE_ALERTS.md).
 

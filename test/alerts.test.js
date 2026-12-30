@@ -270,3 +270,34 @@ test('runAlerts: a newer measurement is alerted in full even if the old one was 
     mail.restore();
   }
 });
+
+test('alertEmail links each operation and combo to its view on the dashboard', async () => {
+  const op = { operation_name: 'gelu_bw', previous_avg_ns: 100, latest_avg_ns: 150, change_percent: 50, change_type: 'regression' };
+  const { html } = alertEmail({
+    siteUrl: 'https://dash.example/', unsubscribeUrl: 'https://dash.example/u',
+    subscriber: { improve_pct: null, degrade_pct: 5 },
+    groups: [{ label: 'P100a · bf16 · 32x32', combo: 'p100a_bf16_32x32', meta: {}, ops: [op] }],
+  });
+  assert.match(html, /href="https:\/\/dash\.example\/\?combos=p100a_bf16_32x32&amp;op=gelu_bw"/);
+  assert.match(html, /href="https:\/\/dash\.example\/\?combos=p100a_bf16_32x32">Open on the dashboard/);
+
+  // A combo key or operation name with markup in it cannot break out of the link.
+  const hostile = alertEmail({
+    siteUrl: 'https://dash.example', unsubscribeUrl: 'u', subscriber: { improve_pct: null, degrade_pct: 5 },
+    groups: [{ label: 'x', combo: '"><b>', meta: {}, ops: [{ ...op, operation_name: '"><i>' }] }],
+  });
+  assert.doesNotMatch(hostile.html, /<b>|<i>/);
+
+  // The daily run passes the combo key through.
+  const env = makeEnv({ ASSETS: fakeAssets(fixture()) });
+  await addConfirmed(env.DB, 'a@example.com', 20, 20);
+  const mail = stubEmail();
+  try {
+    await runAlerts(env, { sleep: noSleep });
+    assert.equal(mail.sent.length, 1);
+    assert.match(mail.sent[0].html, /\?combos=bf16_32x32&amp;op=add"/);
+    assert.match(mail.sent[0].html, /\?combos=p100a_fp32_256x256&amp;op=gelu"/);
+  } finally {
+    mail.restore();
+  }
+});

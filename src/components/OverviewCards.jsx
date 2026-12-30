@@ -36,7 +36,11 @@ const DTYPE_LABEL = { bf16: 'BFLOAT16', fp32: 'FLOAT32' };
 // `missing` (from utils/missingTimings.js): supported operations with no timing in
 // the latest run, per compared combo. An op that stops producing a number is as
 // noteworthy as one that got slower, and is otherwise just a dash in its row.
-const TestConfigBanner = ({ summaryStats, combo = 'bf16_32x32', comboCount = 1, missing = [], comboLabels = {} }) => {
+//
+// `stale` (from utils/freshness.js): compared combos whose newest result is
+// older than a nightly run should be — the night was missed, so what is on
+// screen is not "last night".
+const TestConfigBanner = ({ summaryStats, combo = 'bf16_32x32', comboCount = 1, missing = [], stale = [], comboLabels = {} }) => {
   const [copied, setCopied] = useState(false);
   const parts = String(combo).split('_');
   const shapeKey = parts[parts.length - 1];
@@ -166,10 +170,18 @@ const TestConfigBanner = ({ summaryStats, combo = 'bf16_32x32', comboCount = 1, 
           )}
         </div>
       </div>
-      {missing.length > 0 && (
+      {missing.length + stale.length > 0 && (
         <div className="mt-4 pt-3 border-t border-gray-200 dark:border-slate-700 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
           <ul className="space-y-1">
+            {stale.map((s) => (
+              <li key={`stale-${s.combo}`}>
+                <span className="font-semibold">
+                  No new result for {comboLabels[s.combo] || s.combo} since {s.date}
+                </span>
+                {` (${s.ageDays < 1 ? 'more than a day' : `${s.ageDays} day${s.ageDays !== 1 ? 's' : ''}`} ago). The nightly run may have failed; the numbers shown are from that date.`}
+              </li>
+            ))}
             {missing.map((m) => {
               const shown = m.operations.slice(0, MAX_FAILED_SHOWN);
               return (

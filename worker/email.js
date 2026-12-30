@@ -140,13 +140,27 @@ export function adminNotificationEmail({ siteUrl, event, subscriber, totalConfir
 // calendar day, as shown on the dashboard).
 const day = (iso) => (typeof iso === 'string' && iso ? iso.slice(0, 10) : 'unknown');
 
-function opBlock(op) {
+// Dashboard link for one combo, optionally opening one operation's trend chart.
+// Same query format the dashboard reads (src/utils/deepLink.js). Returns null
+// when the combo is unknown, so callers fall back to plain text.
+function dashboardLink(siteUrl, combo, op = null) {
+  if (!siteUrl || !combo) return null;
+  const params = new URLSearchParams({ combos: String(combo) });
+  if (op) params.set('op', String(op));
+  return `${String(siteUrl).replace(/\/$/, '')}/?${params}`;
+}
+
+function opBlock(op, link = null) {
   const improvement = op.change_type === 'improvement';
   const sign = op.change_percent > 0 ? '+' : '';
   const diffNs = op.latest_avg_ns - op.previous_avg_ns;
   return `
     <div class="operation ${improvement ? 'improvement' : ''}">
-      <p style="margin:0;font-weight:bold;">${esc(op.operation_name)}</p>
+      <p style="margin:0;font-weight:bold;">${
+        link
+          ? `<a href="${esc(link)}" style="color:#1d4ed8;" title="Open the trend chart">${esc(op.operation_name)}</a>`
+          : esc(op.operation_name)
+      }</p>
       <p class="${improvement ? 'improvement' : 'regression'}">
         Change: ${sign}${op.change_percent.toFixed(2)}% ${improvement ? '(faster)' : '(slower)'}
       </p>
@@ -171,7 +185,9 @@ export const MAX_OPS_PER_EMAIL = 60;
 // thresholds, grouped by combo (board · dtype · shape) and split into
 // degradations and improvements, with an unsubscribe link.
 //
-// groups: [{ label, meta: { measurement_date, previous_date, git_commit_id }, ops }]
+// groups: [{ label, combo?, meta: { measurement_date, previous_date, git_commit_id }, ops }]
+// With `combo` (the combo key, e.g. "p100a_bf16_32x32") each operation name and
+// the group heading link to that view on the dashboard.
 export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, groups }) {
   const byMagnitude = (a, b) => Math.abs(b.change_percent) - Math.abs(a.change_percent);
   const all = groups.flatMap((g) => g.ops);
@@ -206,19 +222,23 @@ export function alertEmail({ siteUrl, unsubscribeUrl, subscriber, groups }) {
     const regressions = ops.filter((o) => o.change_type === 'regression');
     const improvements = ops.filter((o) => o.change_type === 'improvement');
     const commit = String(g.meta.git_commit_id || 'unknown').slice(0, 8);
+    const comboLink = dashboardLink(siteUrl, g.combo);
+    const block = (op) => opBlock(op, dashboardLink(siteUrl, g.combo, op.operation_name));
 
     body += `
     <h3 style="border-bottom:2px solid #e7f1ff;padding-bottom:4px;">${esc(g.label)}</h3>
     <p class="muted">
       <strong>Latest:</strong> ${esc(day(g.meta.measurement_date))} ·
       <strong>Previous:</strong> ${esc(day(g.meta.previous_date))} ·
-      <strong>tt-metal commit:</strong> <code>${esc(commit)}</code>
+      <strong>tt-metal commit:</strong> <code>${esc(commit)}</code>${
+        comboLink ? ` · <a href="${esc(comboLink)}">Open on the dashboard</a>` : ''
+      }
     </p>`;
     if (regressions.length) {
-      body += `<h4 style="color:#dc3545;">⬇️ Degradations (slower)</h4>${regressions.map(opBlock).join('')}`;
+      body += `<h4 style="color:#dc3545;">⬇️ Degradations (slower)</h4>${regressions.map(block).join('')}`;
     }
     if (improvements.length) {
-      body += `<h4 style="color:#28a745;">⬆️ Improvements (faster)</h4>${improvements.map(opBlock).join('')}`;
+      body += `<h4 style="color:#28a745;">⬆️ Improvements (faster)</h4>${improvements.map(block).join('')}`;
     }
   }
 
