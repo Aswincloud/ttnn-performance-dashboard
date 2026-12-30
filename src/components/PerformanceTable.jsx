@@ -295,6 +295,203 @@ const SortableHeader = ({ children, sortKey, className = "", sortConfig, perform
   </th>
 );
 
+// Pure formatting helpers, at module level so the memoised rows below can use
+// them without depending on anything created per render.
+const convertFromNanoseconds = (nanoseconds, unit) => {
+  switch (unit) {
+    case 'ns':
+      return { value: nanoseconds, decimals: 0 };
+    case 'μs':
+      return { value: nanoseconds / 1000, decimals: 1 };
+    case 'ms':
+      return { value: nanoseconds / 1000000, decimals: 3 };
+    case 's':
+      return { value: nanoseconds / 1000000000, decimals: 6 };
+    default:
+      return { value: nanoseconds / 1000000, decimals: 3 };
+  }
+};
+
+const formatValue = (nanoseconds, unit) => {
+  const converted = convertFromNanoseconds(nanoseconds, unit);
+  return converted.value.toFixed(converted.decimals);
+};
+
+const getPerformanceColor = (currentValue, previousValue, isFirstColumn) => {
+  // First column (baseline) has no color
+  if (isFirstColumn) return 'bg-white';
+  
+  if (!previousValue || !currentValue) return 'bg-white';
+  
+  // Calculate percentage change from previous day
+  const changePercent = ((currentValue - previousValue) / previousValue) * 100;
+  
+  // More granular color gradients based on change from previous day
+  // Performance improved (faster = negative change)
+  if (changePercent <= -25) return 'bg-green-300 text-green-900';      // >25% improvement
+  if (changePercent <= -20) return 'bg-green-200 text-green-900';      // 20-25% improvement
+  if (changePercent <= -15) return 'bg-green-150 text-green-800';      // 15-20% improvement  
+  if (changePercent <= -10) return 'bg-green-100 text-green-800';      // 10-15% improvement
+  if (changePercent <= -5) return 'bg-green-50 text-green-700';        // 5-10% improvement
+  if (changePercent <= -2) return 'bg-green-25 text-green-700';        // 2-5% improvement (700 for AA contrast on the lightest tint)
+  
+  // Performance stable (within ±2%)
+  if (changePercent >= -2 && changePercent <= 2) return 'bg-white';
+  
+  // Performance degraded (slower = positive change)
+  if (changePercent <= 5) return 'bg-red-25 text-red-700';             // 2-5% degradation (700 for AA contrast on the lightest tint)
+  if (changePercent <= 10) return 'bg-red-50 text-red-700';            // 5-10% degradation
+  if (changePercent <= 15) return 'bg-red-100 text-red-800';           // 10-15% degradation
+  if (changePercent <= 20) return 'bg-red-150 text-red-800';           // 15-20% degradation
+  if (changePercent <= 25) return 'bg-red-200 text-red-900';           // 20-25% degradation
+  return 'bg-red-300 text-red-900';                                    // >25% degradation
+ };
+
+const getCategoryColor = (category) => {
+  const colors = {
+    'Unary': 'bg-blue-100 text-blue-800',
+    'Unary Inplace': 'bg-blue-200 text-blue-900',
+    'Binary Arithmetic': 'bg-green-100 text-green-800',
+    'Binary Comparison': 'bg-green-200 text-green-900',
+    'Binary Logical': 'bg-green-300 text-green-900',
+    'Binary Inplace': 'bg-green-400 text-green-900',
+    'Ternary': 'bg-purple-100 text-purple-800',
+    'Reduction': 'bg-orange-100 text-orange-800',
+    'Unary Backward': 'bg-gray-100 text-gray-800',
+    'Binary Backward': 'bg-gray-200 text-gray-800',
+    'Ternary Backward': 'bg-gray-300 text-gray-800',
+    'Reduction Backward': 'bg-gray-400 text-gray-800',
+    'Complex': 'bg-pink-100 text-pink-800'
+  };
+  return colors[category] || 'bg-gray-100 text-gray-800';
+};
+
+const getPerformanceChange = (current, previous) => {
+  if (!current || !previous) return null;
+  
+  const currentVal = current.duration_ns;
+  const previousVal = previous.duration_ns;
+  const change = ((currentVal - previousVal) / previousVal * 100);
+  
+  return {
+    percentage: change.toFixed(1),
+    trend: change > 5 ? 'worse' : change < -5 ? 'better' : 'stable'
+  };
+};
+
+// Render the per-date value/trend cells for ONE combo's series. Identical logic
+// to the original single-row cells — just fed a specific `dailyPerformance`.
+const renderDateCells = (dailyPerformance, displayedDateColumns, selectedUnit) =>
+  displayedDateColumns.map((dateObj, dateIndex) => {
+    const dayData = dailyPerformance[dateObj.date];
+    const previousDateObj = dateIndex > 0 ? displayedDateColumns[dateIndex - 1] : null;
+    const previousData = previousDateObj ? dailyPerformance[previousDateObj.date] : null;
+    const change = getPerformanceChange(dayData, previousData);
+    const previousValue = previousData?.duration_ns;
+    const isFirstColumn = dateIndex === 0;
+    const colorClass = dayData ? getPerformanceColor(dayData.duration_ns, previousValue, isFirstColumn) : '';
+    return (
+      <td key={dateObj.date} className="table-cell text-center relative py-1">
+        {dayData ? (
+          <div className="flex flex-col items-center">
+            <span className={`performance-cell ${colorClass}`}>
+              {formatValue(dayData.duration_ns, selectedUnit)}{selectedUnit}
+            </span>
+            {change && change.trend !== 'stable' && (
+              <div className={`flex items-center text-xs ${
+                change.trend === 'better' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+              }`}>
+                {change.trend === 'better' ? <TrendingUp className="h-3 w-3 mr-1" /> : <TrendingDown className="h-3 w-3 mr-1" />}
+                {Math.abs(parseFloat(change.percentage))}%
+              </div>
+            )}
+            {change && change.trend === 'stable' && (
+              <div className="flex items-center text-xs text-gray-400"><Minus className="h-3 w-3" /></div>
+            )}
+          </div>
+        ) : (
+          <span className="text-gray-400 text-sm">—</span>
+        )}
+      </td>
+    );
+  });
+
+// Render one operation as a BLOCK of N sub-rows (one per selected combo). The
+// op-name cell is rendered once with rowSpan across the block; every sub-row
+// carries its own combo badge + sparkline + date cells. Striping is by block
+// index so the whole op reads as one striped unit; a heavier top border marks
+// the block boundary. When there's a single (unnamed) combo this collapses to
+// exactly the original one-row-per-op layout (badge hidden, no rowSpan seam).
+//
+// A memoised component, not a render helper: with the full history loaded the
+// table is tens of thousands of cells, and as an inline helper every one of
+// them was re-rendered by ANY state change in the table — opening a menu or a
+// chart took one to two seconds. Rows now re-render only when their own inputs
+// change (the operation, the shown days, the unit).
+const OpBlock = React.memo(function OpBlock({ operation, blockIdx, displayedDateColumns, selectedUnit, comboLabels, onOpenChart }) {
+  const stripe = blockIdx % 2 === 0 ? 'bg-white dark:bg-slate-800' : 'bg-slate-50 dark:bg-slate-800/60';
+  // The frozen (sticky) Operation + Trend columns MUST stay fully opaque — the
+  // odd-row `dark:bg-slate-800/60` is translucent, so scrolled date values would
+  // otherwise bleed through them. Use a solid bg for those two cells only; the
+  // <tr>/date cells keep the striped tint.
+  const stickyBg = blockIdx % 2 === 0 ? 'bg-white dark:bg-slate-800' : 'bg-slate-50 dark:bg-slate-900';
+  const series = operation.series || [{ combo: null, dailyPerformance: operation.dailyPerformance }];
+  const multi = series.length > 1;
+  return series.map((s, subIdx) => {
+    const first = subIdx === 0;
+    const openChart = () => onOpenChart(operation, s.combo);
+    return (
+      <tr
+        key={`${operation.operation_name}__${s.combo ?? 'only'}`}
+        className={`${stripe} hover:bg-blue-50 dark:hover:bg-slate-700/50 transition-colors duration-150 group ${
+          multi ? 'h-12' : 'h-14'
+        } ${first && multi ? 'border-t-2 border-gray-200 dark:border-slate-700' : ''}`}
+      >
+        {first && (
+          <td
+            rowSpan={series.length}
+            className={`table-cell-sticky table-sticky-left-0 ${stickyBg} group-hover:bg-blue-50 dark:group-hover:bg-slate-700 border-r border-gray-200 dark:border-slate-700 transition-colors duration-150 py-1 px-3 align-middle`}
+          >
+            <div className="flex flex-col items-center gap-1">
+              <span className="font-medium text-gray-900 dark:text-gray-100 text-sm truncate max-w-full">{operation.operation_name}</span>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${getCategoryColor(getOperationCategory(operation.operation_name))}`}>
+                {getOperationCategory(operation.operation_name)}
+              </span>
+            </div>
+          </td>
+        )}
+        {/* Trend column. On phones it is hidden for a single combo (no room
+            for a sparkline), but when combos are compared it stays as a narrow
+            frozen column carrying the combo name — otherwise the sub-rows of
+            an operation cannot be told apart. */}
+        {/* A real <button> inside the cell: `role="button"` on the <td> itself
+            replaced its cell role, so screen readers lost the column. */}
+        <td
+          className={`${multi ? '' : 'hidden md:table-cell'} table-cell-sticky table-sticky-left-180 ${stickyBg} group-hover:bg-blue-50 dark:group-hover:bg-slate-700 border-r border-gray-200 dark:border-slate-700 transition-colors duration-150 p-0`}
+        >
+          <button
+            type="button"
+            onClick={openChart}
+            className="flex w-full flex-col items-center justify-center gap-0.5 py-1 px-1 md:px-2 min-h-10 cursor-zoom-in rounded focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:-outline-offset-2"
+            title={multi ? `${comboLabels[s.combo] || s.combo} — click to enlarge trend` : 'Click to enlarge trend'}
+            aria-label={`${operation.operation_name}${multi ? `, ${comboLabels[s.combo] || s.combo}` : ''}: open trend chart`}
+          >
+            {multi && (
+              <span className="text-[9px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300 text-center leading-tight md:whitespace-nowrap">
+                {comboLabels[s.combo] || s.combo}
+              </span>
+            )}
+            <span className={multi ? 'hidden md:block' : 'block'}>
+              <RowSparkline values={displayedDateColumns.map(d => s.dailyPerformance[d.date]?.duration_ns).filter(v => v != null)} />
+            </span>
+          </button>
+        </td>
+        {renderDateCells(s.dailyPerformance, displayedDateColumns, selectedUnit)}
+      </tr>
+    );
+  });
+});
+
 const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll, onLoadAllData, hasMoreDays, totalAvailable, currentlyLoaded, initialSearch = '', initialOp = null }) => {
   const [searchTerm, setSearchTerm] = useState(initialSearch);
   // The table can be tens of thousands of cells once the full history is
@@ -329,6 +526,11 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
   const tableScrollRef = useRef(null);
   const exportRef = useRef(null);
 
+  // Stable across renders, so it does not defeat the row memoisation.
+  const openChartFor = useCallback(
+    (operation, combo) => setChartModalOp({ ...operation, activeCombo: combo }),
+    []
+  );
   const closeChartModal = useCallback(() => {
     setChartModalOp(null);
     setLinkedOp(null);
@@ -380,25 +582,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
 
 
 
-  const convertFromNanoseconds = (nanoseconds, unit) => {
-    switch (unit) {
-      case 'ns':
-        return { value: nanoseconds, decimals: 0 };
-      case 'μs':
-        return { value: nanoseconds / 1000, decimals: 1 };
-      case 'ms':
-        return { value: nanoseconds / 1000000, decimals: 3 };
-      case 's':
-        return { value: nanoseconds / 1000000000, decimals: 6 };
-      default:
-        return { value: nanoseconds / 1000000, decimals: 3 };
-    }
-  };
 
-  const formatValue = (nanoseconds, unit) => {
-    const converted = convertFromNanoseconds(nanoseconds, unit);
-    return converted.value.toFixed(converted.decimals);
-  };
 
   // Build a compact "Mon D" label from a YYYY-MM-DD string without going
   // through Date parsing, which would shift the day in non-UTC zones.
@@ -408,54 +592,7 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
     return new Date(y, m - 1, d).toLocaleString('en-US', { month: 'short', day: 'numeric' });
   };
 
-  const getPerformanceColor = (currentValue, previousValue, isFirstColumn) => {
-    // First column (baseline) has no color
-    if (isFirstColumn) return 'bg-white';
-    
-    if (!previousValue || !currentValue) return 'bg-white';
-    
-    // Calculate percentage change from previous day
-    const changePercent = ((currentValue - previousValue) / previousValue) * 100;
-    
-    // More granular color gradients based on change from previous day
-    // Performance improved (faster = negative change)
-    if (changePercent <= -25) return 'bg-green-300 text-green-900';      // >25% improvement
-    if (changePercent <= -20) return 'bg-green-200 text-green-900';      // 20-25% improvement
-    if (changePercent <= -15) return 'bg-green-150 text-green-800';      // 15-20% improvement  
-    if (changePercent <= -10) return 'bg-green-100 text-green-800';      // 10-15% improvement
-    if (changePercent <= -5) return 'bg-green-50 text-green-700';        // 5-10% improvement
-    if (changePercent <= -2) return 'bg-green-25 text-green-700';        // 2-5% improvement (700 for AA contrast on the lightest tint)
-    
-    // Performance stable (within ±2%)
-    if (changePercent >= -2 && changePercent <= 2) return 'bg-white';
-    
-    // Performance degraded (slower = positive change)
-    if (changePercent <= 5) return 'bg-red-25 text-red-700';             // 2-5% degradation (700 for AA contrast on the lightest tint)
-    if (changePercent <= 10) return 'bg-red-50 text-red-700';            // 5-10% degradation
-    if (changePercent <= 15) return 'bg-red-100 text-red-800';           // 10-15% degradation
-    if (changePercent <= 20) return 'bg-red-150 text-red-800';           // 15-20% degradation
-    if (changePercent <= 25) return 'bg-red-200 text-red-900';           // 20-25% degradation
-    return 'bg-red-300 text-red-900';                                    // >25% degradation
-   };
 
-    const getCategoryColor = (category) => {
-    const colors = {
-      'Unary': 'bg-blue-100 text-blue-800',
-      'Unary Inplace': 'bg-blue-200 text-blue-900',
-      'Binary Arithmetic': 'bg-green-100 text-green-800',
-      'Binary Comparison': 'bg-green-200 text-green-900',
-      'Binary Logical': 'bg-green-300 text-green-900',
-      'Binary Inplace': 'bg-green-400 text-green-900',
-      'Ternary': 'bg-purple-100 text-purple-800',
-      'Reduction': 'bg-orange-100 text-orange-800',
-      'Unary Backward': 'bg-gray-100 text-gray-800',
-      'Binary Backward': 'bg-gray-200 text-gray-800',
-      'Ternary Backward': 'bg-gray-300 text-gray-800',
-      'Reduction Backward': 'bg-gray-400 text-gray-800',
-      'Complex': 'bg-pink-100 text-pink-800'
-    };
-    return colors[category] || 'bg-gray-100 text-gray-800';
-  };
 
 
 
@@ -777,18 +914,6 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
     );
   };
 
-  const getPerformanceChange = (current, previous) => {
-    if (!current || !previous) return null;
-    
-    const currentVal = current.duration_ns;
-    const previousVal = previous.duration_ns;
-    const change = ((currentVal - previousVal) / previousVal * 100);
-    
-    return {
-      percentage: change.toFixed(1),
-      trend: change > 5 ? 'worse' : change < -5 ? 'better' : 'stable'
-    };
-  };
 
   // Group data by category. Declared before any early return so the hook order
   // stays identical on every render (react-hooks/rules-of-hooks).
@@ -861,112 +986,6 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
     setShowExportMenu(false);
   };
 
-  // Render the per-date value/trend cells for ONE combo's series. Identical logic
-  // to the original single-row cells — just fed a specific `dailyPerformance`.
-  const renderDateCells = (dailyPerformance) =>
-    displayedDateColumns.map((dateObj, dateIndex) => {
-      const dayData = dailyPerformance[dateObj.date];
-      const previousDateObj = dateIndex > 0 ? displayedDateColumns[dateIndex - 1] : null;
-      const previousData = previousDateObj ? dailyPerformance[previousDateObj.date] : null;
-      const change = getPerformanceChange(dayData, previousData);
-      const previousValue = previousData?.duration_ns;
-      const isFirstColumn = dateIndex === 0;
-      const colorClass = dayData ? getPerformanceColor(dayData.duration_ns, previousValue, isFirstColumn) : '';
-      return (
-        <td key={dateObj.date} className="table-cell text-center relative py-1">
-          {dayData ? (
-            <div className="flex flex-col items-center">
-              <span className={`performance-cell ${colorClass}`}>
-                {formatValue(dayData.duration_ns, selectedUnit)}{selectedUnit}
-              </span>
-              {change && change.trend !== 'stable' && (
-                <div className={`flex items-center text-xs ${
-                  change.trend === 'better' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'
-                }`}>
-                  {change.trend === 'better' ? <TrendingUp className="h-3 w-3 mr-1" /> : <TrendingDown className="h-3 w-3 mr-1" />}
-                  {Math.abs(parseFloat(change.percentage))}%
-                </div>
-              )}
-              {change && change.trend === 'stable' && (
-                <div className="flex items-center text-xs text-gray-400"><Minus className="h-3 w-3" /></div>
-              )}
-            </div>
-          ) : (
-            <span className="text-gray-400 text-sm">—</span>
-          )}
-        </td>
-      );
-    });
-
-  // Render one operation as a BLOCK of N sub-rows (one per selected combo). The
-  // op-name cell is rendered once with rowSpan across the block; every sub-row
-  // carries its own combo badge + sparkline + date cells. Striping is by block
-  // index so the whole op reads as one striped unit; a heavier top border marks
-  // the block boundary. When there's a single (unnamed) combo this collapses to
-  // exactly the original one-row-per-op layout (badge hidden, no rowSpan seam).
-  const renderOpBlock = (operation, blockIdx) => {
-    const stripe = blockIdx % 2 === 0 ? 'bg-white dark:bg-slate-800' : 'bg-slate-50 dark:bg-slate-800/60';
-    // The frozen (sticky) Operation + Trend columns MUST stay fully opaque — the
-    // odd-row `dark:bg-slate-800/60` is translucent, so scrolled date values would
-    // otherwise bleed through them. Use a solid bg for those two cells only; the
-    // <tr>/date cells keep the striped tint.
-    const stickyBg = blockIdx % 2 === 0 ? 'bg-white dark:bg-slate-800' : 'bg-slate-50 dark:bg-slate-900';
-    const series = operation.series || [{ combo: null, dailyPerformance: operation.dailyPerformance }];
-    const multi = series.length > 1;
-    return series.map((s, subIdx) => {
-      const first = subIdx === 0;
-      const openChart = () => setChartModalOp({ ...operation, activeCombo: s.combo });
-      return (
-        <tr
-          key={`${operation.operation_name}__${s.combo ?? 'only'}`}
-          className={`${stripe} hover:bg-blue-50 dark:hover:bg-slate-700/50 transition-colors duration-150 group ${
-            multi ? 'h-12' : 'h-14'
-          } ${first && multi ? 'border-t-2 border-gray-200 dark:border-slate-700' : ''}`}
-        >
-          {first && (
-            <td
-              rowSpan={series.length}
-              className={`table-cell-sticky table-sticky-left-0 ${stickyBg} group-hover:bg-blue-50 dark:group-hover:bg-slate-700 border-r border-gray-200 dark:border-slate-700 transition-colors duration-150 py-1 px-3 align-middle`}
-            >
-              <div className="flex flex-col items-center gap-1">
-                <span className="font-medium text-gray-900 dark:text-gray-100 text-sm truncate max-w-full">{operation.operation_name}</span>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${getCategoryColor(getOperationCategory(operation.operation_name))}`}>
-                  {getOperationCategory(operation.operation_name)}
-                </span>
-              </div>
-            </td>
-          )}
-          {/* Trend column. On phones it is hidden for a single combo (no room
-              for a sparkline), but when combos are compared it stays as a narrow
-              frozen column carrying the combo name — otherwise the sub-rows of
-              an operation cannot be told apart. */}
-          {/* A real <button> inside the cell: `role="button"` on the <td> itself
-              replaced its cell role, so screen readers lost the column. */}
-          <td
-            className={`${multi ? '' : 'hidden md:table-cell'} table-cell-sticky table-sticky-left-180 ${stickyBg} group-hover:bg-blue-50 dark:group-hover:bg-slate-700 border-r border-gray-200 dark:border-slate-700 transition-colors duration-150 p-0`}
-          >
-            <button
-              type="button"
-              onClick={openChart}
-              className="flex w-full flex-col items-center justify-center gap-0.5 py-1 px-1 md:px-2 min-h-10 cursor-zoom-in rounded focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:-outline-offset-2"
-              title={multi ? `${comboLabels[s.combo] || s.combo} — click to enlarge trend` : 'Click to enlarge trend'}
-              aria-label={`${operation.operation_name}${multi ? `, ${comboLabels[s.combo] || s.combo}` : ''}: open trend chart`}
-            >
-              {multi && (
-                <span className="text-[9px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300 text-center leading-tight md:whitespace-nowrap">
-                  {comboLabels[s.combo] || s.combo}
-                </span>
-              )}
-              <span className={multi ? 'hidden md:block' : 'block'}>
-                <RowSparkline values={displayedDateColumns.map(d => s.dailyPerformance[d.date]?.duration_ns).filter(v => v != null)} />
-              </span>
-            </button>
-          </td>
-          {renderDateCells(s.dailyPerformance)}
-        </tr>
-      );
-    });
-  };
 
   return (
     <div className="card">
@@ -1482,11 +1501,15 @@ const PerformanceTable = ({ dailyData, combos = [], comboLabels = {}, loadingAll
                       </span>
                     </td>
                   </tr>
-                  {operations.map((operation, rowIdx) => renderOpBlock(operation, rowIdx))}
+                  {operations.map((operation, rowIdx) => (
+                    <OpBlock key={operation.operation_name} operation={operation} blockIdx={rowIdx} displayedDateColumns={displayedDateColumns} selectedUnit={selectedUnit} comboLabels={comboLabels} onOpenChart={openChartFor} />
+                  ))}
                 </React.Fragment>
               ))
             ) : (
-              filteredAndSortedData.map((operation, index) => renderOpBlock(operation, index))
+              filteredAndSortedData.map((operation, index) => (
+                <OpBlock key={operation.operation_name} operation={operation} blockIdx={index} displayedDateColumns={displayedDateColumns} selectedUnit={selectedUnit} comboLabels={comboLabels} onOpenChart={openChartFor} />
+              ))
             )}
           </tbody>
         </table>
