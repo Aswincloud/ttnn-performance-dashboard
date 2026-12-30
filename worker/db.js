@@ -57,6 +57,20 @@ export async function upsertSubscriber(db, { email, improve_pct, degrade_pct }) 
   return { confirmToken, alreadyConfirmed: false };
 }
 
+// How long the link in a "confirm your subscription" email stays usable. A
+// link that is never clicked should not sit in a mailbox as a working
+// credential forever; asking again (the form) issues a fresh one.
+export const CONFIRM_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+// Has a PENDING row's confirm link lapsed? `created_at` is refreshed every time
+// a confirmation email is (re)issued for an unconfirmed address. An unreadable
+// timestamp is treated as not expired rather than locking the address out.
+function pendingLinkExpired(row, now = Date.now()) {
+  if (row.confirmed === 1) return false;
+  const issued = Date.parse(row.created_at);
+  return Number.isFinite(issued) && now - issued > CONFIRM_LINK_TTL_MS;
+}
+
 // Redeem a confirm token. Two cases, told apart by the row's current state:
 //   - pending row   → flip it to confirmed (thresholds are already on the row);
 //   - confirmed row → the token authorises a threshold change; apply
@@ -68,13 +82,13 @@ export async function confirmByToken(db, token, newThresholds = null) {
   if (!token) return null;
   const row = await db
     .prepare(
-      'SELECT id, email, improve_pct, degrade_pct, unsub_token, confirmed FROM subscribers WHERE confirm_token = ?'
+      'SELECT id, email, improve_pct, degrade_pct, unsub_token, confirmed, created_at FROM subscribers WHERE confirm_token = ?'
     )
     .bind(token)
     .first();
-  if (!row) return null;
+  if (!row || pendingLinkExpired(row)) return null;
 
-  const { confirmed, ...subscriber } = row;
+  const { confirmed, created_at: _issuedAt, ...subscriber } = row;
 
   // Both updates are conditional on the token still being present, so a
   // double-clicked link can't be redeemed twice. Only the request whose UPDATE
@@ -108,10 +122,11 @@ export async function confirmByToken(db, token, newThresholds = null) {
 export async function hasConfirmToken(db, token) {
   if (!token) return null;
   const row = await db
-    .prepare('SELECT confirmed FROM subscribers WHERE confirm_token = ?')
+    .prepare('SELECT confirmed, created_at FROM subscribers WHERE confirm_token = ?')
     .bind(token)
     .first();
-  return row ? { confirmed: row.confirmed === 1 } : null;
+  if (!row || pendingLinkExpired(row)) return null;
+  return { confirmed: row.confirmed === 1 };
 }
 
 export async function hasUnsubToken(db, token) {

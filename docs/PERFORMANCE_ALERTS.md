@@ -37,6 +37,8 @@ baked into `dist/`), so the alert engine is self-contained.
 The signup form is public, so a confirmation step is mandatory: a new row is
 created `confirmed = 0` and receives **no** alerts until the confirmation link is
 clicked. Every alert email carries a one-click unsubscribe link.
+The link in that first email works for 7 days; after that, submitting the form
+again sends a fresh one.
 
 ### Changing thresholds
 
