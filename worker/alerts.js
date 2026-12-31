@@ -83,6 +83,33 @@ export function computeChanges(latest, previous) {
   return changes;
 }
 
+// Operations that had a timing in the previous measurement and have none in
+// the latest one: the test failed or was dropped. That is worse news than a
+// slowdown, and a percentage threshold can never catch it (there is no number
+// to compare), so it is reported to everyone who watches degradations.
+// Operations that never had a timing on this combo (unsupported ones) are not
+// in `previous` either, so they are never listed.
+export function computeLost(latest, previous) {
+  const latestMap = durationMap(latest);
+  const lost = [];
+  for (const op of durationMap(previous).keys()) {
+    if (!latestMap.has(op)) lost.push(op);
+  }
+  return lost.sort();
+}
+
+// An interrupted run (a shard that died part-way) records fewer results than
+// tests: its counts do not add up. The index keeps such a file, and every
+// operation it never reached would look like a lost timing, so lost timings
+// are only reported for runs whose counts are consistent. An index entry
+// without counts (older formats) is given the benefit of the doubt.
+export function isInterruptedRun(meta) {
+  const total = meta?.total_tests;
+  const done = meta?.successful_tests + meta?.failed_tests;
+  if (typeof total !== 'number' || !Number.isFinite(done)) return false;
+  return total <= 0 || total !== done;
+}
+
 // Which of the precomputed changes cross THIS subscriber's thresholds.
 export function opsForSubscriber(changes, sub) {
   const out = [];
@@ -163,6 +190,7 @@ export async function runAlerts(env, { sleep = defaultSleep } = {}) {
         key: p.key,
         label: comboLabel(p.combo),
         changes: computeChanges(latest, previous),
+        lost: isInterruptedRun(p.latestMeta) ? [] : computeLost(latest, previous),
         meta: {
           measurement_date: p.latestMeta.measurement_date,
           previous_date: p.prevMeta.measurement_date,
@@ -192,8 +220,15 @@ export async function runAlerts(env, { sleep = defaultSleep } = {}) {
   for (const sub of subscribers) {
     const id = await emailHash(sub.email);
     const matching = groups
-      .map((g) => ({ group: g, label: g.label, meta: g.meta, ops: opsForSubscriber(g.changes, sub) }))
-      .filter((g) => g.ops.length > 0);
+      .map((g) => ({
+        group: g,
+        combo: g.combo,
+        label: g.label,
+        meta: g.meta,
+        ops: opsForSubscriber(g.changes, sub),
+        lost: sub.degrade_pct != null ? g.lost : [],
+      }))
+      .filter((g) => g.ops.length > 0 || g.lost.length > 0);
     // Skip what this subscriber already received in an earlier, partly failed run.
     const subGroups = matching.filter((g) => !delivered.get(g.group).has(id));
     if (subGroups.length === 0) {
@@ -253,6 +288,7 @@ export async function runAlerts(env, { sleep = defaultSleep } = {}) {
     unreadable,
     subscribers: subscribers.length,
     changes: groups.reduce((n, g) => n + g.changes.length, 0),
+    lost: groups.reduce((n, g) => n + g.lost.length, 0),
     sent,
     failed,
     alreadySent,

@@ -173,7 +173,8 @@ const SubscribeModal = ({ isOpen, onClose }) => {
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Set either or both. You&apos;ll be alerted when any operation, on any board, dtype
               or shape, gets faster by your improvement % or slower by your degradation %
-              compared to the previous day. A confirmation email is sent first — nothing changes
+              compared to the previous day. With a degradation % set, you are also told when
+              an operation stops producing a timing. A confirmation email is sent first — nothing changes
               until you click the link in it. To change your thresholds later, just submit this
               form again.
             </p>

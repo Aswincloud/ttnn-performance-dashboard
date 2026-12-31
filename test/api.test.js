@@ -272,3 +272,87 @@ test('the daily run clears old confirmation stamps and keeps alert bookkeeping',
     'last_alert_key:bf16_32x32',
   ]);
 });
+
+test('the body cap counts bytes actually received, not characters or the declared length', async () => {
+  const env = makeEnv();
+  const mail = stubEmail();
+  try {
+    // 2,500 two-byte characters: under the cap as characters, over it as bytes.
+    const wide = JSON.stringify({ email: 'a@example.com', degrade_pct: 10, pad: 'é'.repeat(2500) });
+    assert.equal((await call(env, post('/api/subscribe', wide))).status, 413);
+
+    // A streamed body with no Content-Length is cut off once it passes the cap.
+    let pulled = 0;
+    const endless = new ReadableStream({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(new TextEncoder().encode('x'.repeat(1024)));
+      },
+    });
+    const streamed = new Request(`${SITE}/api/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: endless,
+      duplex: 'half',
+    });
+    assert.equal((await call(env, streamed)).status, 413);
+    assert.ok(pulled < 20, `read ${pulled} chunks of an endless body`);
+
+    // A declared length that understates the body does not get it through.
+    const lying = post('/api/subscribe', JSON.stringify({ email: 'a@example.com', pad: 'x'.repeat(5000) }), {
+      'Content-Length': '10',
+    });
+    assert.equal((await call(env, lying)).status, 413);
+
+    assert.equal(env.DB.subscribers.length, 0);
+    assert.equal(mail.sent.length, 0);
+
+    // A normal multi-byte body is still decoded correctly.
+    const ok = await call(env, post('/api/subscribe', { email: 'a@example.com', degrade_pct: 10, note: 'naïve ✓' }));
+    assert.equal(ok.status, 200);
+  } finally {
+    mail.restore();
+  }
+});
+
+test('an unused confirmation link stops working after a week; asking again issues a new one', async () => {
+  const env = makeEnv();
+  const mail = stubEmail();
+  const DAY = 24 * 60 * 60 * 1000;
+  try {
+    await call(env, post('/api/subscribe', { email: 'late@example.com', degrade_pct: 10 }));
+    const row = env.DB.subscribers[0];
+    const oldLink = linkFrom(mail.sent[0]);
+
+    // Six days on, the link still opens its page.
+    row.created_at = new Date(Date.now() - 6 * DAY).toISOString();
+    const landingHtml = await (await call(env, get(oldLink))).text();
+    assert.match(landingHtml, /Confirm your subscription/);
+
+    // Eight days on, neither the page nor its button works, and nothing changed.
+    row.created_at = new Date(Date.now() - 8 * DAY).toISOString();
+    assert.match(await (await call(env, get(oldLink))).text(), /Link expired/);
+    assert.match(await (await call(env, press(actionFrom(landingHtml)))).text(), /Link expired/);
+    assert.equal(row.confirmed, 0);
+
+    // Subscribing again sends a fresh link that does.
+    env.DB.meta.clear(); // a week later, the ten-minute resend window is long over
+    await call(env, post('/api/subscribe', { email: 'late@example.com', degrade_pct: 10 }));
+    assert.equal(mail.sent.length, 2);
+    const fresh = await (await call(env, get(linkFrom(mail.sent[1])))).text();
+    assert.match(await (await call(env, press(actionFrom(fresh)))).text(), /Subscription confirmed/);
+    assert.equal(row.confirmed, 1);
+
+    // A long-standing subscriber's threshold-change link is not affected by
+    // how long ago they first signed up.
+    row.created_at = new Date(Date.now() - 400 * DAY).toISOString();
+    env.DB.meta.clear(); // past the ten-minute resend window
+    await call(env, post('/api/subscribe', { email: 'late@example.com', degrade_pct: 25 }));
+    const change = await (await call(env, get(linkFrom(mail.sent.at(-1))))).text();
+    assert.match(change, /Change your alert thresholds/);
+    assert.match(await (await call(env, press(actionFrom(change)))).text(), /Alert preferences updated/);
+    assert.equal(row.degrade_pct, 25);
+  } finally {
+    mail.restore();
+  }
+});

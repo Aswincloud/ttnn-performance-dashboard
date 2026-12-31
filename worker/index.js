@@ -91,6 +91,32 @@ function rejectCrossOrigin(request, env) {
   return allowed.has(origin) ? null : json({ error: 'Cross-origin requests are not allowed' }, 403);
 }
 
+// The request body as text, or null once it exceeds `limit` bytes (the rest is
+// discarded unread).
+async function readTextCapped(request, limit) {
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 // Read a small JSON object body. Requires a JSON content type (which a
 // cross-site HTML form cannot send) and caps the size so a caller can't make
 // the Worker buffer an arbitrarily large payload.
@@ -104,13 +130,16 @@ async function readJsonBody(request) {
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
     return { error: json({ error: 'Request body too large' }, 413) };
   }
+  // Content-Length is optional (chunked bodies have none) and is only what the
+  // caller claims, so the cap is enforced on the bytes actually received: stop
+  // reading as soon as the limit is passed instead of buffering the whole body.
   let text;
   try {
-    text = await request.text();
+    text = await readTextCapped(request, MAX_BODY_BYTES);
   } catch {
     return { error: json({ error: 'Invalid request body' }, 400) };
   }
-  if (text.length > MAX_BODY_BYTES) {
+  if (text === null) {
     return { error: json({ error: 'Request body too large' }, 413) };
   }
   try {

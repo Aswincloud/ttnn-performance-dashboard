@@ -11,8 +11,10 @@ import {
   processOperationData,
   calculateSummaryStats,
 } from './utils/dataLoader';
-import { mapLimit } from './utils/tableUtils';
+import { mapLimit, slimDay } from './utils/tableUtils';
 import { missingTimings } from './utils/missingTimings';
+import { staleCombos } from './utils/freshness';
+import { parseDeepLink } from './utils/deepLink';
 
 // Parallel downloads per combo while loading the full history.
 const LOAD_ALL_CONCURRENCY = 12;
@@ -98,9 +100,13 @@ function ComboCheckboxes({ selected, onChange }) {
 // Migration: if the array key is absent but the legacy single-combo keys
 // (`ttnn-dash:v1:hw` + `:shape`) exist, seed the selection from that one combo so
 // a returning user lands on what they were viewing before.
-function usePersistedCombos(storageKey, allowed, fallback) {
+//
+// `override` (the combos named by a ?combos= link, already validated) wins over
+// what was saved: someone following a link should see what the sender saw.
+function usePersistedCombos(storageKey, allowed, fallback, override = null) {
   const norm = (arr) => allowed.filter((c) => arr.includes(c));
   const [value, setValue] = useState(() => {
+    if (override && override.length) return override;
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
@@ -143,8 +149,23 @@ function App() {
   // Which (hardware × shape) combos to show — persisted multi-select, default the
   // one combo with deep history. Each selected combo becomes a sub-row per op in
   // the table (data source: data/workflow/<hw>/<shape>/, see dataLoader keys).
+  // A link can name the view to open: /?combos=…&op=…&q=… (see utils/deepLink).
+  // It is read once, applied, and then removed from the address bar so that a
+  // later reload follows the reader's own choices instead of snapping back.
+  const [deepLink] = useState(() =>
+    parseDeepLink(typeof window !== 'undefined' ? window.location.search : '', COMBOS)
+  );
+  useEffect(() => {
+    if (!window.location.search) return;
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    } catch {
+      // History API unavailable: the link simply stays in the address bar.
+    }
+  }, []);
+
   const [selectedCombos, setSelectedCombos] = usePersistedCombos(
-    'ttnn-dash:v1:combos', COMBOS, ['bf16_32x32']
+    'ttnn-dash:v1:combos', COMBOS, ['bf16_32x32'], deepLink.combos
   );
   // Primary = first selected (fixed COMBOS order); drives the overview banner and
   // the sort/CSV/callout key. `comboKey` is a stable string dep for the load effect.
@@ -232,12 +253,10 @@ function App() {
             try {
               const response = await fetch(`${import.meta.env.BASE_URL}${file.path}`);
               if (!response.ok) throw new Error(`HTTP ${response.status}`);
-              const fileData = await response.json();
-              // Same shape check the table relies on; a truncated or foreign
-              // file is skipped instead of crashing the render.
-              if (!fileData?.metadata?.measurement_date || !Array.isArray(fileData.results)) {
-                throw new Error('unexpected file shape');
-              }
+              // Same reduction and shape check as the initial load; a truncated
+              // or foreign file is skipped instead of crashing the render.
+              const fileData = slimDay(await response.json());
+              if (!fileData) throw new Error('unexpected file shape');
               return { ...fileData, filename: file.filename, date: file.measurement_date, __combo: combo };
             } catch (error) {
               console.error(`Error loading ${file.filename}:`, error);
@@ -434,7 +453,9 @@ function App() {
             <div className="flex items-center gap-2 sm:gap-3 lg:gap-4">
               {lastRefresh && (
                 <div className="hidden md:block text-right">
-                  <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Last Updated</div>
+                  {/* When this page last fetched the data — not when the data
+                      was measured (that is the date next to "Latest Commit"). */}
+                  <div className="text-sm font-medium text-gray-700 dark:text-gray-300">Data fetched</div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">{lastRefresh.toLocaleTimeString()}</div>
                 </div>
               )}
@@ -501,6 +522,7 @@ function App() {
             combo={loadedPrimary}
             comboCount={loadedCombos.length}
             missing={missingTimings(data.byCombo)}
+            stale={staleCombos(data.byCombo, (lastRefresh || new Date()).getTime())}
             comboLabels={COMBO_LABEL}
           />
         </section>
@@ -542,6 +564,8 @@ function App() {
                hasMoreDays={data ? data.currentlyLoaded < data.totalAvailable : false}
                totalAvailable={data?.totalAvailable || 0}
                currentlyLoaded={data?.currentlyLoaded || 0}
+               initialSearch={deepLink.q || ''}
+               initialOp={deepLink.op}
              />
            </div>
         </section>

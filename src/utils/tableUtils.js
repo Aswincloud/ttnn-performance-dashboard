@@ -104,3 +104,50 @@ export function latestDayChanges(operations, latestDate, prevDate, threshold) {
   improvements.sort((a, b) => a.pct - b.pct);
   return { regressions, improvements };
 }
+
+// Order two timings for a date-column sort. A missing timing (the op produced
+// no number that day) goes LAST in both directions: someone sorting "slowest
+// first" wants the slowest operations, not a screenful of dashes.
+export function compareDurations(a, b, direction) {
+  const aOk = typeof a === 'number' && Number.isFinite(a) && a > 0;
+  const bOk = typeof b === 'number' && Number.isFinite(b) && b > 0;
+  if (!aOk || !bOk) return aOk ? -1 : bOk ? 1 : 0;
+  return direction === 'desc' ? b - a : a - b;
+}
+
+// A value read back from localStorage, or `fallback` when it is missing,
+// unparseable or fails `isValid`. Stored preferences outlive the code that
+// wrote them (and can be edited by hand); an unexpected shape must fall back to
+// the default instead of reaching the render and crashing it.
+export function parseStored(raw, fallback, isValid) {
+  if (raw === null || raw === undefined) return fallback;
+  try {
+    const value = JSON.parse(raw);
+    return !isValid || isValid(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// One day's result file reduced to what the table and charts read, or null when
+// it does not have the expected shape (a truncated or foreign file is skipped
+// instead of crashing the render). Each raw row also carries every individual
+// run, min / max / deviation and a timestamp that nothing here uses; with the
+// full history loaded (hundreds of files x ~300 rows) dropping them frees
+// roughly a tenth of the page's memory. Rows that are not objects, or have no
+// operation name, are dropped rather than passed on to the table.
+export function slimDay(fileData) {
+  if (!fileData?.metadata?.measurement_date || typeof fileData.metadata.measurement_date !== 'string') return null;
+  if (!Array.isArray(fileData.results)) return null;
+  const results = [];
+  for (const r of fileData.results) {
+    if (!r || typeof r !== 'object' || typeof r.operation_name !== 'string') continue;
+    results.push({
+      operation_name: r.operation_name,
+      average_duration_ns: r.average_duration_ns,
+      successful_runs: r.successful_runs,
+      test_name: r.test_name,
+    });
+  }
+  return { metadata: fileData.metadata, results };
+}
